@@ -23,6 +23,9 @@
     "ext-mbstring": "*",
     "mautic/core-lib": "^3.2 || ^4.0"
   },
+  "conflict": {
+    "granam/mautic-vocative-bundle": "*"
+  },
   "require-dev": {
     "granam/czech-vocative": "2.2.1",
     "mockery/mockery": "^1.4",

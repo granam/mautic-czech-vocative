@@ -45,26 +45,30 @@ The plugin contains the [Czech vocative library](https://github.com/granam/czech
     - otherwise download `GranamCzechVocativeBundle-<version>.zip` from
     [releases](https://github.com/granam/mautic-czech-vocative/releases) and unzip it into the `plugins` directory of
     your Mautic, so you get for example `/var/www/mautic/plugins/GranamCzechVocativeBundle`
-2. Clear the cache by `php bin/console cache:clear` or delete the `var/cache/prod` directory.
+2. Clear the cache right after that by `php bin/console cache:clear`.
 3. Log in to your Mautic as an admin, open the cogwheel menu in the right top corner and choose *Plugins*.
 4. Click *Install/Upgrade Plugins*. You should see a new plugin *Czech vocative*.
+
+If you installed Mautic by `mautic/recommended-project`, the directories `plugins` and `var` mentioned here are inside
+its `docroot`.
 
 ## Upgrade from plugin 4.0
 Follow the install steps. If you use the zip, delete the old `plugins/GranamCzechVocativeBundle` directory first.
 Your emails need no change.
 
+## Upgrade from plugin 3.0
+It has another name and Mautic can not run both. Remove it by `composer remove granam/mautic-vocative-bundle`, or delete
+`plugins/GranamVocativeBundle`, then follow the install steps. Your emails need no change.
+
 ## Upgrade from Mautic 3
 Plugin 3.1 works on Mautic 4 too, so upgrade Mautic first. Then delete `plugins/GranamCzechVocativeBundle` and follow
 the install steps. Plugin 2.1 and older stops Mautic 3 and 4 with a fatal error, delete it before you upgrade Mautic.
-
-If you have plugin 3.0, its directory has another name. Remove it by
-`composer remove granam/mautic-vocative-bundle`, or delete `plugins/GranamVocativeBundle`.
 
 ## Uninstall
 1. Remove the `[…|vocative]` shortcodes from your emails and Dynamic Web Content, otherwise people will see them as they are.
 2. Run `composer remove granam/mautic-czech-vocative-bundle`, or delete `plugins/GranamCzechVocativeBundle` if you used
 the zip.
-3. Clear the cache by `php bin/console cache:clear` or delete the `var/cache/prod` directory.
+3. Clear the cache by `php bin/console cache:clear`.
 4. Click *Install/Upgrade Plugins* in *Plugins*, Mautic then stops listing the plugin.
 
 ## Troubleshooting
