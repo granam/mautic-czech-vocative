@@ -10,7 +10,7 @@ COMPOSER_RUN = $(DOCKER_RUN) --env COMPOSER_HOME=/app/$(CELL_DIR)/composer-home 
 	--env COMPOSER_CACHE_DIR=/app/var/composer-cache --env COMPOSER=$(CELL_DIR)/composer.json \
 	--env COMPOSER_ROOT_VERSION=$(VERSION) composer:2
 
-.PHONY: help install test phpstan library zip e2e shell
+.PHONY: help install test phpstan library zip e2e e2e-2.16 shell
 
 help:
 	@echo "make test [MAUTIC=$(MAUTIC)] [PHP=$(PHP)]   PHPUnit against that Mautic on that PHP"
@@ -18,6 +18,7 @@ help:
 	@echo "make library                              refresh the bundled copy of granam/czech-vocative"
 	@echo "make zip                                  $(BUILD_DIR)/$(BUNDLE)-$(VERSION).zip from the working tree"
 	@echo "make e2e [MAUTIC_IMAGE=…]                 real Mautic in Docker with the unpacked zip: a real email vocalized"
+	@echo "make e2e-2.16                             the same on Mautic 2.16.5, which has no official image"
 
 # Each cell gets its own composer.json copy, so its lock file pins exactly that Mautic.
 $(CELL_DIR)/composer.json: composer.json
@@ -62,6 +63,11 @@ zip:
 MAUTIC_IMAGE ?= mautic/mautic:2.7-apache
 e2e: zip
 	MAUTIC_IMAGE=$(MAUTIC_IMAGE) e2e/run.sh $(BUILD_DIR)/$(BUNDLE) $(BUNDLE)
+
+e2e-2.16:
+	docker build --quiet --tag vocative-e2e-mautic:2.16.5 --build-arg MAUTIC_VERSION=2.16.5 \
+		--build-arg MAUTIC_SHA256=5bfe89328aa82390fd6794a8d02c8e92b7b9eabd26fdf4e9f312ca4fb7d485c7 e2e
+	$(MAKE) --no-print-directory e2e MAUTIC_IMAGE=vocative-e2e-mautic:2.16.5
 
 shell:
 	docker run --rm --interactive --tty --user $(shell id -u):$(shell id -g) --volume "$(CURDIR)":/app --workdir /app \

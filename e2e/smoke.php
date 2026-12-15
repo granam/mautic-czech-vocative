@@ -12,6 +12,7 @@ $kernel = new AppKernel('prod', false);
 $kernel->boot();
 $container = $kernel->getContainer();
 $failed = false;
+echo 'Mautic ' . $kernel->getVersion() . ' on PHP ' . PHP_VERSION . "\n";
 
 $pluginBundle = getenv('PLUGIN_DIR');
 if (!array_key_exists($pluginBundle, $kernel->getBundles())) {
