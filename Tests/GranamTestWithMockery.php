@@ -11,7 +11,12 @@ class GranamTestWithMockery extends TestCase
         \Mockery::close();
     }
 
-    protected function mockery($className): MockInterface
+    /**
+     * @template MockedClass of object
+     * @param class-string<MockedClass> $className
+     * @return MockedClass&MockInterface
+     */
+    protected function mockery(string $className)
     {
         return \Mockery::mock($className);
     }

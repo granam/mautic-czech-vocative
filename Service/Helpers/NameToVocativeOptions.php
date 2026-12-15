@@ -42,7 +42,7 @@ class NameToVocativeOptions
             }
         }
 
-        return new static($options);
+        return new self($options);
     }
 
     /**

@@ -92,7 +92,6 @@ class NameToVocativeConverter
         ];
         $regexp = '~' . RecursiveImplode::implode($regexpParts) . '~u'; // u = UTF-8
         $tokens = [];
-        /** @var array|string[][] $matches */
         if (preg_match_all($regexp, $value, $matches) > 0) {
             foreach ($matches['toReplace'] as $index => $toReplace) {
                 $toVocative = '';

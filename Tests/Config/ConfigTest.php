@@ -48,7 +48,7 @@ class ConfigTest extends TestCase
             if ($key === 'class') {
                 self::assertTrue(\class_exists($value), "Can not find class {$value}");
             } else if ($key === 'factory') {
-                self::assertTrue(\class_exists($value[0], "Can not find class {$value[0]}"));
+                self::assertTrue(\class_exists($value[0]), "Can not find class {$value[0]}");
                 self::assertTrue(\is_callable($value[0] . '::' . $value[1]), "Can not call {$value[0]} . '::' . {$value[1]}");
             } else if (\is_array($value)) {
                 $this->checkClassesExistence($value);

@@ -88,7 +88,7 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
     /**
      * @param string $toVocalize
      * @param array $tokensToReplace
-     * @return EmailSendEvent|\Mockery\MockInterface $emailSendEvent
+     * @return EmailSendEvent&MockInterface
      */
     private function createEmailSentEvent(string $toVocalize, array $tokensToReplace): EmailSendEvent
     {
@@ -114,7 +114,7 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
     /**
      * @param string $toVocative
      * @param array $previousToReplacedTokens
-     * @return NameToVocativeConverter|MockInterface
+     * @return NameToVocativeConverter&MockInterface
      */
     private function createNameToVocativeConverter(string $toVocative, array $previousToReplacedTokens): NameToVocativeConverter
     {

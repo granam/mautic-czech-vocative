@@ -36,13 +36,13 @@ test: install
 
 # PHPStan 1.12 is the last one able to check for PHP 7.1; it runs on a current PHP and only reads the cell's code.
 TOOLS_DIR = var/tools
-$(TOOLS_DIR)/vendor/bin/phpstan:
+$(TOOLS_DIR)/vendor/phpstan/phpstan-mockery:
 	mkdir -p $(TOOLS_DIR)
 	$(DOCKER_RUN) --env COMPOSER_HOME=/tmp/composer-home --env COMPOSER_CACHE_DIR=/app/var/composer-cache \
 		--env COMPOSER_VENDOR_DIR=vendor composer:2 \
-		composer --working-dir=$(TOOLS_DIR) require --quiet --no-interaction phpstan/phpstan:^1.12
+		composer --working-dir=$(TOOLS_DIR) require --quiet --no-interaction phpstan/phpstan:^1.12 phpstan/phpstan-mockery:^1.1
 
-phpstan: install $(TOOLS_DIR)/vendor/bin/phpstan
+phpstan: install $(TOOLS_DIR)/vendor/phpstan/phpstan-mockery
 	$(DOCKER_RUN) php:8.3-cli php -d memory_limit=1G $(TOOLS_DIR)/vendor/bin/phpstan analyse --no-progress \
 		--autoload-file=$(CELL_DIR)/vendor/autoload.php
 

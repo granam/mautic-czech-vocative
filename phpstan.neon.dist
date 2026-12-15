@@ -1,3 +1,5 @@
+includes:
+    - var/tools/vendor/phpstan/phpstan-mockery/extension.neon
 parameters:
     level: 5
     phpVersion: 70100
@@ -7,3 +9,9 @@ parameters:
         - Service
         - Tests
         - GranamCzechVocativeBundle.php
+    ignoreErrors:
+        # Mautic documents EmailSendEvent::getContent() and getPlainText() as arrays, they return strings.
+        -
+            message: '#^Binary operation "\." between string and array results in an error\.$#'
+            path: EventListener/EmailNameToVocativeSubscriber.php
+            reportUnmatched: false

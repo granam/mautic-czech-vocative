@@ -60,7 +60,7 @@ class DynamicContentSubscriberTest extends GranamTestWithMockery
     /**
      * @param string $initialContent
      * @param array $tokensToReplace
-     * @return NameToVocativeConverter|MockInterface
+     * @return NameToVocativeConverter&MockInterface
      */
     private function createConverter(string $initialContent, array $tokensToReplace): NameToVocativeConverter
     {

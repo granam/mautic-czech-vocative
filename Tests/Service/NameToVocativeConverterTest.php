@@ -22,7 +22,7 @@ class NameToVocativeConverterTest extends GranamTestWithMockery
      * @param $expectedName
      * @param $vocative
      * @param bool $isMale
-     * @return CzechName|MockInterface
+     * @return CzechName&MockInterface
      */
     private function createCzechName(string $expectedName, string $vocative, bool $isMale = true): CzechName
     {
@@ -283,11 +283,11 @@ HTML
 
     /**
      * @param string $toVocative
-     * @return CzechName|\Mockery\MockInterface
+     * @return CzechName&MockInterface
      */
     private function createSimpleCzechName(string $toVocative = 'foo')
     {
-        /** @var CzechName|\Mockery\MockInterface $czechName */
+        /** @var CzechName&MockInterface $czechName */
         $czechName = $this->mockery(CzechName::class);
         $czechName->shouldReceive('isMale')
             ->andReturn(true);
