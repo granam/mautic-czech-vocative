@@ -41,7 +41,7 @@ foreach ($serviceIds as $serviceId) {
 }
 
 try {
-    $event = new TokenReplacementEvent('Ahoj [Karel|vocative]!', new Lead());
+    $event = new TokenReplacementEvent('Ahoj [Karel|vocative]!', new Lead(), ['dynamic_content_id' => 0]);
     $container->get('event_dispatcher')->dispatch(DynamicContentEvents::TOKEN_REPLACEMENT, $event);
     if ($event->getContent() === 'Ahoj Karle!') {
         echo "ok   dynamic content event vocalized 'Ahoj [Karel|vocative]!' to 'Ahoj Karle!'\n";
@@ -55,7 +55,7 @@ try {
 }
 
 try {
-    $event = new TokenReplacementEvent(null, new Lead());
+    $event = new TokenReplacementEvent(null, new Lead(), ['dynamic_content_id' => 0]);
     $container->get('event_dispatcher')->dispatch(DynamicContentEvents::TOKEN_REPLACEMENT, $event);
     echo "ok   empty dynamic content passed through\n";
 } catch (\Throwable $throwable) {

@@ -1,15 +1,15 @@
-[![Tests](https://github.com/granam/mautic-czech-vocative/actions/workflows/tests.yml/badge.svg?branch=3.x)](https://github.com/granam/mautic-czech-vocative/actions/workflows/tests.yml?query=branch%3A3.x)
+[![Tests](https://github.com/granam/mautic-czech-vocative/actions/workflows/tests.yml/badge.svg?branch=4.x)](https://github.com/granam/mautic-czech-vocative/actions/workflows/tests.yml?query=branch%3A4.x)
 
-# Czech vocative for Mautic 3
+# Czech vocative for Mautic 4
 
 Converts a first name in an email or in Dynamic Web Content to its Czech vocative: *Karel* → *Karle*.
 
-| Plugin | Mautic   | PHP     | Install |
-|--------|----------|---------|---------|
-| 3.1.x  | 3.0–3.3  | 7.2–7.4 | zip     |
+| Plugin | Mautic  | PHP     | Install       |
+|--------|---------|---------|---------------|
+| 4.1.x  | 4.0–4.4 | 7.4–8.0 | Composer, zip |
 
-For Mautic 2 see the [2.x branch](https://github.com/granam/mautic-czech-vocative/tree/2.x), for a newer Mautic
-the [main branch](https://github.com/granam/mautic-czech-vocative).
+For an older Mautic see the [3.x branch](https://github.com/granam/mautic-czech-vocative/tree/3.x) and
+the [2.x branch](https://github.com/granam/mautic-czech-vocative/tree/2.x).
 
 # Usage
 Insert this shortcode around *some name* into an email template in your Mautic:
@@ -38,34 +38,34 @@ You can also set aliases to be used (and vocalized) instead of the name.
 Thanks to [Zdeno Kuzmany](https://github.com/kuzmany/) the shortcode works in Dynamic Web Content too.
 
 # Install
-1. Download `GranamCzechVocativeBundle-<version>.zip` from
-[releases](https://github.com/granam/mautic-czech-vocative/releases) and unzip it into the `plugins` directory of your Mautic,
-so you get for example `/var/www/mautic/plugins/GranamCzechVocativeBundle`. Nothing else is needed, the zip contains
-the [Czech vocative library](https://github.com/granam/czech-vocative) as well.
-2. Delete the `var/cache/prod` directory.
+The plugin contains the [Czech vocative library](https://github.com/granam/czech-vocative), nothing else is needed.
+
+1. Add the plugin to your Mautic:
+    - if you installed Mautic by Composer, run `composer require granam/mautic-czech-vocative-bundle:^4.1` in its directory
+    - otherwise download `GranamCzechVocativeBundle-<version>.zip` from
+    [releases](https://github.com/granam/mautic-czech-vocative/releases) and unzip it into the `plugins` directory of
+    your Mautic, so you get for example `/var/www/mautic/plugins/GranamCzechVocativeBundle`
+2. Clear the cache by `php bin/console cache:clear` or delete the `var/cache/prod` directory.
 3. Log in to your Mautic as an admin, open the cogwheel menu in the right top corner and choose *Plugins*.
 4. Click *Install/Upgrade Plugins*. You should see a new plugin *Czech vocative*.
 
-## Upgrade from Mautic 2
-The plugin for Mautic 2 stops Mautic 3 with a fatal error, so change it together with Mautic:
-1. Still on Mautic 2, replace `{leadfield=…}` by `{contactfield=…}` in your emails and Dynamic Web Content. Mautic 2
-knows both, Mautic 3 only the new one. The `[…|vocative]` shortcode itself stays the same.
-2. Until the last step people would see the shortcodes as they are. Pause the Mautic cron jobs, and also unpublish forms
-sending an email and Dynamic Web Content with the shortcode, those do not wait for cron.
-3. Delete `plugins/GranamCzechVocativeBundle`, or `plugins/MauticVocativeBundle` of plugin 2.0 and older, and right
-after it delete `app/cache/prod` by hand. `app/console cache:clear` is not enough: it starts with the old cache, looks
-for the deleted plugin and ends with a *ClassNotFoundException*.
-4. Upgrade Mautic to version 3.
-5. Follow the install steps above, test an email, then start the cron jobs and publish again what you unpublished.
+## Upgrade from plugin 4.0
+Follow the install steps. If you use the zip, delete the old `plugins/GranamCzechVocativeBundle` directory first.
+Your emails need no change.
 
-## Upgrade from plugin 3.0
-It was written for Mautic 4 and its directory has another name. Delete `plugins/GranamVocativeBundle`, then follow the
-install steps.
+## Upgrade from Mautic 3
+Plugin 3.1 works on Mautic 4 too, so upgrade Mautic first. Then delete `plugins/GranamCzechVocativeBundle` and follow
+the install steps. Plugin 2.1 and older stops Mautic 3 and 4 with a fatal error, delete it before you upgrade Mautic.
+
+If you have plugin 3.0, its directory has another name. Remove it by
+`composer remove granam/mautic-vocative-bundle`, or delete `plugins/GranamVocativeBundle`.
 
 ## Uninstall
 1. Remove the `[…|vocative]` shortcodes from your emails and Dynamic Web Content, otherwise people will see them as they are.
-2. Delete `plugins/GranamCzechVocativeBundle` and then the `var/cache/prod` directory.
-3. Click *Install/Upgrade Plugins* in *Plugins*, Mautic then stops listing the plugin.
+2. Run `composer remove granam/mautic-czech-vocative-bundle`, or delete `plugins/GranamCzechVocativeBundle` if you used
+the zip.
+3. Clear the cache by `php bin/console cache:clear` or delete the `var/cache/prod` directory.
+4. Click *Install/Upgrade Plugins* in *Plugins*, Mautic then stops listing the plugin.
 
 ## Troubleshooting
 If any error happens, first of all, have you **deleted the cache**?
@@ -77,7 +77,7 @@ Otherwise check the logs for what happened:
 # Development
 You need only Docker, git, unzip and `make`.
 - `make ci` runs everything: unit tests and PHPStan on the lowest and highest supported versions, and a real email
-and Dynamic Web Content from a real Mautic 3.0 and 3.3 with the plugin installed from the zip
+and Dynamic Web Content from a real Mautic 4.0 and 4.4 with the plugin installed from the zip
 - `make help` lists the single steps
 
 # Credits
