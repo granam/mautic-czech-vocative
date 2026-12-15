@@ -1,20 +1,21 @@
-[![Tests](https://github.com/granam/mautic-czech-vocative/actions/workflows/tests.yml/badge.svg?branch=2.x)](https://github.com/granam/mautic-czech-vocative/actions/workflows/tests.yml?query=branch%3A2.x)
+[![Tests](https://github.com/granam/mautic-czech-vocative/actions/workflows/tests.yml/badge.svg?branch=3.x)](https://github.com/granam/mautic-czech-vocative/actions/workflows/tests.yml?query=branch%3A3.x)
 
-# Czech vocative for Mautic 2
+# Czech vocative for Mautic 3
 
 Converts a first name in an email or in Dynamic Web Content to its Czech vocative: *Karel* → *Karle*.
 
 | Plugin | Mautic   | PHP     | Install |
 |--------|----------|---------|---------|
-| 2.1.x  | 2.7–2.16 | 7.0–7.3 | zip     |
+| 3.1.x  | 3.0–3.3  | 7.2–7.4 | zip     |
 
-For a newer Mautic see the [main branch](https://github.com/granam/mautic-czech-vocative).
+For Mautic 2 see the [2.x branch](https://github.com/granam/mautic-czech-vocative/tree/2.x), for a newer Mautic
+the [main branch](https://github.com/granam/mautic-czech-vocative).
 
 # Usage
 Insert this shortcode around *some name* into an email template in your Mautic:
 `[some name|vocative]`
 - for example `[Karel|vocative]` = `Karle`
-- or better example `[{leadfield=firstname}|vocative]`  
+- or better example `[{contactfield=firstname}|vocative]`  
 hint: use `CTRL+SHIFT+V` to insert copied text without formatting, also check the source code of your email template
 for unwanted formatting
 - also foreign and non-human names are converted to Czech form `[Cassandra|vocative]` = `Cassandro`, `[android|vocative]` = `Androide`
@@ -23,7 +24,7 @@ for unwanted formatting
 
 ### Aliases
 You can also set aliases to be used (and vocalized) instead of the name.
-- `[{leadfield=firstname}|vocative(sirius,andromeda,fill your name please!)]` leads to
+- `[{contactfield=firstname}|vocative(sirius,andromeda,fill your name please!)]` leads to
     - `Sirie` if `firstname` is male, let's say Roman
     - `Andromedo` if `firstname` is female, for example Gloria
     - `fill your name please!` if `firstname` is empty or has white characters only
@@ -41,33 +42,36 @@ Thanks to [Zdeno Kuzmany](https://github.com/kuzmany/) the shortcode works in Dy
 [releases](https://github.com/granam/mautic-czech-vocative/releases) and unzip it into the `plugins` directory of your Mautic,
 so you get for example `/var/www/mautic/plugins/GranamCzechVocativeBundle`. Nothing else is needed, the zip contains
 the [Czech vocative library](https://github.com/granam/czech-vocative) as well.
-2. Delete the `app/cache/prod` directory.
+2. Delete the `var/cache/prod` directory.
 3. Log in to your Mautic as an admin, open the cogwheel menu in the right top corner and choose *Plugins*.
 4. Click *Install/Upgrade Plugins*. You should see a new plugin *Czech vocative*.
 
-## Upgrade from 2.0 and older
-The plugin directory has a new name. Delete the old `plugins/MauticVocativeBundle`, then follow the install steps.
-Your emails need no change, the shortcode is the same.
+## Upgrade from Mautic 2
+The plugin for Mautic 2 stops Mautic 3 with a fatal error, so change it together with Mautic:
+1. Delete `plugins/GranamCzechVocativeBundle`, or `plugins/MauticVocativeBundle` of plugin 2.0 and older.
+2. Upgrade Mautic to version 3.
+3. Follow the install steps above.
+4. Replace `{leadfield=…}` by `{contactfield=…}` in your emails and Dynamic Web Content, Mautic 3 does not know the
+old one any more. The `[…|vocative]` shortcode itself is the same.
 
-Delete `app/cache/prod` by hand, `app/console cache:clear` is not enough: it starts with the old cache, looks for the
-deleted plugin and ends with a *ClassNotFoundException*.
+Plugin 3.0.x was written for Mautic 4. If you have it, delete its `plugins/GranamVocativeBundle` directory too.
 
 ## Uninstall
 1. Remove the `[…|vocative]` shortcodes from your emails and Dynamic Web Content, otherwise people will see them as they are.
-2. Delete `plugins/GranamCzechVocativeBundle` and then the `app/cache/prod` directory.
+2. Delete `plugins/GranamCzechVocativeBundle` and then the `var/cache/prod` directory.
 3. Click *Install/Upgrade Plugins* in *Plugins*, Mautic then stops listing the plugin.
 
 ## Troubleshooting
 If any error happens, first of all, have you **deleted the cache**?
 
 Otherwise check the logs for what happened:
-1. they are in the `app/logs` directory of your Mautic, like `/var/www/mautic/app/logs/mautic_prod-2016-02-19.php`
+1. they are in the `var/logs` directory of your Mautic, like `/var/www/mautic/var/logs/mautic_prod-2021-02-19.php`
 2. or, if they are more fatal or Mautic just does not catch them (error 500), see your web-server logs, like `/var/log/apache2/error.log`
 
 # Development
 You need only Docker, git, unzip and `make`.
-- `make ci` runs everything: unit tests and PHPStan on the lowest and highest supported versions, and a real email sent
-by a real Mautic 2.7 and 2.16 with the plugin installed from the zip
+- `make ci` runs everything: unit tests and PHPStan on the lowest and highest supported versions, and a real email
+and Dynamic Web Content from a real Mautic 3.0 and 3.3 with the plugin installed from the zip
 - `make help` lists the single steps
 
 # Credits
