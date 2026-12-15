@@ -48,6 +48,9 @@ class DynamicContentSubscriber extends CommonSubscriber
     public function onTokenReplacement(MauticEvents\TokenReplacementEvent $event)
     {
         $content = $event->getContent();
+        if ((string)$content === '') { // null in a dynamic content without any text
+            return;
+        }
         $tokenList = $this->nameToVocativeConverter->findAndReplace($content);
         if (\count($tokenList) > 0) {
             $content = \str_replace(\array_keys($tokenList), \array_values($tokenList), $content);

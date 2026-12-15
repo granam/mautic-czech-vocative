@@ -55,4 +55,13 @@ try {
     fwrite(STDERR, 'FAIL dynamic content event: ' . get_class($throwable) . ': ' . $throwable->getMessage() . "\n");
 }
 
+try {
+    $event = new TokenReplacementEvent(null, new Lead());
+    $container->get('event_dispatcher')->dispatch(DynamicContentEvents::TOKEN_REPLACEMENT, $event);
+    echo "ok   empty dynamic content passed through\n";
+} catch (\Throwable $throwable) {
+    $failed = true;
+    fwrite(STDERR, 'FAIL empty dynamic content: ' . get_class($throwable) . ': ' . $throwable->getMessage() . "\n");
+}
+
 exit($failed ? 1 : 0);

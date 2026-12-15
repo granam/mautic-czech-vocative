@@ -5,6 +5,7 @@ use Mautic\EmailBundle\EmailEvents;
 use Mautic\EmailBundle\Event\EmailSendEvent;
 use Mautic\LeadBundle\EventListener\EmailSubscriber;
 use MauticPlugin\GranamCzechVocativeBundle\EventListener\EmailNameToVocativeSubscriber;
+use MauticPlugin\GranamCzechVocativeBundle\Service\NameFactory;
 use MauticPlugin\GranamCzechVocativeBundle\Service\NameToVocativeConverter;
 use MauticPlugin\GranamCzechVocativeBundle\Tests\GranamTestWithMockery;
 use Mockery\MockInterface;
@@ -86,6 +87,51 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
     }
 
     /**
+     * @test
+     */
+    public function Name_is_converted_even_if_only_the_subject_or_the_plain_text_has_the_shortcode()
+    {
+        $shortcode = 'Ahoj [{contactfield=firstname}|vocative]!';
+        foreach (['subject', 'plainText'] as $onlyPlace) {
+            $event = new EmailSendEvent(null, [
+                'content' => 'no name here',
+                $onlyPlace => $shortcode,
+                'tokens' => ['{contactfield=firstname}' => 'Karel'],
+            ]);
+            $subscriber = new EmailNameToVocativeSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
+            $subscriber->onEmailGenerate($event);
+            $tokens = $event->getTokens();
+            // the same replacement as in MailHelper::searchReplaceTokens()
+            self::assertSame('Ahoj Karle!', \str_ireplace(\array_keys($tokens), $tokens, $shortcode), $onlyPlace);
+        }
+    }
+
+    /**
+     * @test
+     */
+    public function Subject_token_is_the_same_for_every_recipient_of_a_batch()
+    {
+        $subscriber = new EmailNameToVocativeSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
+        $tokenNames = [];
+        foreach (['Karel', 'Jana'] as $name) {
+            $arguments = [
+                'subject' => 'Ahoj [{contactfield=firstname}|vocative]!',
+                'content' => 'no name here',
+                'tokens' => ['{contactfield=firstname}' => $name],
+            ];
+            $event = new class(null, $arguments) extends EmailSendEvent {
+                public function inTokenizationMode()
+                {
+                    return true;
+                }
+            };
+            $subscriber->onEmailGenerate($event);
+            $tokenNames[] = \array_keys($event->getTokens());
+        }
+        self::assertSame($tokenNames[0], $tokenNames[1]);
+    }
+
+    /**
      * @param string $toVocalize
      * @param array $tokensToReplace
      * @return EmailSendEvent&MockInterface
@@ -103,6 +149,10 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
         $emailSendEvent->shouldReceive('getPlainText')
             ->once()
             ->andReturn('');
+        $emailSendEvent->shouldReceive('inTokenizationMode')
+            ->andReturn(false);
+        $emailSendEvent->shouldReceive('getTokens')
+            ->andReturn([]);
         $emailSendEvent->shouldReceive('addTokens')
             ->once()
             ->with($tokensToReplace)

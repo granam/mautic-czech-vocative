@@ -4,6 +4,7 @@ namespace MauticPlugin\GranamCzechVocativeBundle\Tests\EventListener;
 use Mautic\CoreBundle\Event\TokenReplacementEvent;
 use Mautic\DynamicContentBundle\DynamicContentEvents;
 use MauticPlugin\GranamCzechVocativeBundle\EventListener\DynamicContentSubscriber;
+use MauticPlugin\GranamCzechVocativeBundle\Service\NameFactory;
 use MauticPlugin\GranamCzechVocativeBundle\Service\NameToVocativeConverter;
 use MauticPlugin\GranamCzechVocativeBundle\Tests\GranamTestWithMockery;
 use Mockery\MockInterface;
@@ -55,6 +56,19 @@ class DynamicContentSubscriberTest extends GranamTestWithMockery
             });
         /** @var TokenReplacementEvent $tokenReplacementEvent */
         $dynamicContentSubscriber->onTokenReplacement($tokenReplacementEvent);
+    }
+
+    /**
+     * @test
+     */
+    public function Empty_dynamic_content_is_left_as_it_is()
+    {
+        $subscriber = new DynamicContentSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
+        foreach ([null, ''] as $emptyContent) {
+            $event = new TokenReplacementEvent($emptyContent);
+            $subscriber->onTokenReplacement($event);
+            self::assertSame($emptyContent, $event->getContent());
+        }
     }
 
     /**

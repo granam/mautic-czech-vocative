@@ -35,9 +35,11 @@ class EmailNameToVocativeSubscriber extends CommonSubscriber
      */
     public function onEmailGenerate(EmailSendEvent $event)
     {
-        $content = $event->getSubject()
-            . $event->getContent(true /* with tokens replaced (to get names) */)
-            . $event->getPlainText();
+        // a transport sending a whole batch at once (Mandrill, SparkPost…) needs the same token names for every recipient
+        $tokens = $event->inTokenizationMode() ? [] : $event->getTokens();
+        // Mautic replaces tokens by names only in the content, not in the subject and the plain text
+        $content = \str_ireplace(\array_keys($tokens), $tokens, $event->getSubject() . $event->getPlainText())
+            . $event->getContent(true /* with tokens replaced (to get names) */);
         $tokenList = $this->nameToVocativeConverter->findAndReplace($content);
         if (\count($tokenList) > 0) {
             $event->addTokens($tokenList);
