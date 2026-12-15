@@ -1,5 +1,6 @@
 <?php
-// Sends a real email through the installed Mautic to a contact and checks in Mailpit that the plugin vocalized it.
+// Sends real emails through the installed Mautic to a contact and checks in Mailpit that the plugin vocalized them,
+// then reads a dynamic web content the way a visited page does.
 // Runs inside the Mautic container: Mautic answers on localhost, Mailpit on its service name.
 
 function request(string $method, string $url, array $data = null, bool $withAuth = true)
@@ -70,6 +71,31 @@ function sendEmail(array $contact, string $recipient, string $subject, string $h
     exit(1);
 }
 
+/** @return array the slot as the tracking script of a visited page gets it */
+function visitPageWithSlot(string $slotName): array
+{
+    global $mautic;
+    $curl = curl_init();
+    curl_setopt_array($curl, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_COOKIEFILE => '', // keeps cookies between both requests
+        // Mautic does not track visitors from local and private addresses
+        CURLOPT_HTTPHEADER => ['X-Forwarded-For: 203.0.113.7'],
+    ]);
+    // Only the page hit creates the visitor's contact, a slot alone is given to nobody.
+    foreach (["$mautic/mtc/event?page_url=http%3A%2F%2Fexample.com%2F", "$mautic/dwc/$slotName"] as $url) {
+        curl_setopt($curl, CURLOPT_URL, $url);
+        $body = curl_exec($curl);
+        $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        if ($body === false || $status >= 400) {
+            fwrite(STDERR, "FAIL GET $url: HTTP $status " . curl_error($curl) . ' ' . substr((string)$body, 0, 500) . "\n");
+            exit(1);
+        }
+    }
+
+    return json_decode($body, true) ?: ['content' => "(nothing, HTTP $status)"];
+}
+
 // Any vocalized name in the body would fix the same name in the subject too, so the subject is tried alone.
 $message = sendEmail($contact, $recipient, 'Ahoj [{contactfield=firstname}|vocative]!', 'Beze jména.');
 check('subject without any name in the body', $message['Subject'], 'Ahoj Karle!');
@@ -88,5 +114,25 @@ check('body, contactfield token', $html, 'Milý Karle,');
 check('body, male alias', $html, 'alias Sirie,');
 check('body, fixed name', $html, 'pevné Cassandro.');
 check('body has no unprocessed shortcode', strpos($html, '|vocative') === false ? 'clean' : $html, 'clean');
+
+// An anonymous visitor has no first name, so the third alias is used.
+request('POST', "$mautic/api/dynamiccontents/new", [
+    'name' => 'Vocative E2E',
+    'slotName' => 'vocative-e2e',
+    'content' => 'Ahoj [{contactfield=firstname}|vocative(sirius,andromeda,Batman)] a [Cassandra|vocative]!',
+    'isCampaignBased' => false,
+    'isPublished' => true,
+    'filters' => [[
+        'glue' => 'and',
+        'field' => 'firstname',
+        'object' => 'lead',
+        'type' => 'text',
+        'operator' => 'empty',
+        'filter' => null,
+        'display' => null,
+    ]],
+]);
+$dynamicContent = visitPageWithSlot('vocative-e2e');
+check('dynamic web content for a visitor', $dynamicContent['content'], 'Ahoj Batmane a Cassandro!');
 
 exit($failed ? 1 : 0);
