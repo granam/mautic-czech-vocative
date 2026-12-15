@@ -13,6 +13,7 @@ return [
             ],
             'plugin.vocative.dynamic.content.subscriber' => [
                 'class' => \MauticPlugin\MauticVocativeBundle\EventListener\DynamicContentSubscriber::class,
+                'arguments' => ['plugin.vocative.name_converter']
             ],
         ],
         'other' => [

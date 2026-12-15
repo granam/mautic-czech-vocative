@@ -16,6 +16,32 @@ class ConfigTest extends TestCase
         $this->checkClassesExistence($config);
     }
 
+    /**
+     * @test
+     */
+    public function Every_service_gets_as_many_arguments_as_its_constructor_or_factory_takes()
+    {
+        $config = include __DIR__ . '/../../Config/config.php';
+        foreach ($config['services'] as $services) {
+            foreach ($services as $serviceId => $service) {
+                $creator = isset($service['factory'])
+                    ? new \ReflectionMethod($service['factory'][0], $service['factory'][1])
+                    : (new \ReflectionClass($service['class']))->getConstructor();
+                $argumentCount = \count($service['arguments'] ?? []);
+                self::assertGreaterThanOrEqual(
+                    $creator === null ? 0 : $creator->getNumberOfRequiredParameters(),
+                    $argumentCount,
+                    "Service {$serviceId} misses required arguments"
+                );
+                self::assertLessThanOrEqual(
+                    $creator === null ? 0 : $creator->getNumberOfParameters(),
+                    $argumentCount,
+                    "Service {$serviceId} has more arguments than it takes"
+                );
+            }
+        }
+    }
+
     private function checkClassesExistence(array $config)
     {
         foreach ($config as $key => $value) {
