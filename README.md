@@ -48,13 +48,18 @@ the [Czech vocative library](https://github.com/granam/czech-vocative) as well.
 
 ## Upgrade from Mautic 2
 The plugin for Mautic 2 stops Mautic 3 with a fatal error, so change it together with Mautic:
-1. Delete `plugins/GranamCzechVocativeBundle`, or `plugins/MauticVocativeBundle` of plugin 2.0 and older.
-2. Upgrade Mautic to version 3.
-3. Follow the install steps above.
-4. Replace `{leadfield=…}` by `{contactfield=…}` in your emails and Dynamic Web Content, Mautic 3 does not know the
-old one any more. The `[…|vocative]` shortcode itself is the same.
+1. Still on Mautic 2, replace `{leadfield=…}` by `{contactfield=…}` in your emails and Dynamic Web Content. Mautic 2
+knows both, Mautic 3 only the new one. The `[…|vocative]` shortcode itself stays the same.
+2. Pause the Mautic cron jobs, emails sent without the plugin would show the shortcodes to people.
+3. Delete `plugins/GranamCzechVocativeBundle`, or `plugins/MauticVocativeBundle` of plugin 2.0 and older, and right
+after it delete `app/cache/prod` by hand. `app/console cache:clear` is not enough: it starts with the old cache, looks
+for the deleted plugin and ends with a *ClassNotFoundException*.
+4. Upgrade Mautic to version 3.
+5. Follow the install steps above, test an email and start the cron jobs again.
 
-Plugin 3.0.x was written for Mautic 4. If you have it, delete its `plugins/GranamVocativeBundle` directory too.
+## Upgrade from plugin 3.0
+It was written for Mautic 4 and its directory has another name. Delete `plugins/GranamVocativeBundle`, then follow the
+install steps.
 
 ## Uninstall
 1. Remove the `[…|vocative]` shortcodes from your emails and Dynamic Web Content, otherwise people will see them as they are.
