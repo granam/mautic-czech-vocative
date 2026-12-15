@@ -1,5 +1,5 @@
 # Throwaway Mautic with the plugin mounted, for `make e2e`; no host ports, the test talks to it inside the network.
-name: vocative-e2e-${MAUTIC_TAG:-v3-apache}
+name: vocative-e2e-${MAUTIC_TAG:-v4-apache}
 
 services:
   db:
@@ -16,7 +16,7 @@ services:
     image: axllent/mailpit:latest
 
   mautic:
-    image: ${MAUTIC_IMAGE:-mautic/mautic:v3-apache}
+    image: ${MAUTIC_IMAGE:-mautic/mautic:v4-apache}
     depends_on:
       db:
         condition: service_healthy
@@ -25,7 +25,6 @@ services:
       MAUTIC_DB_PASSWORD: mautic
       MAUTIC_RUN_CRON_JOBS: "false"
     volumes:
-      - ./local.php:/var/www/html/app/config/local.php:ro
       - ./php.ini:/usr/local/etc/php/conf.d/zz-e2e.ini:ro
       - ${PLUGIN_SOURCE:?path of the plugin directory to install}:/var/www/html/plugins/${PLUGIN_DIR:?bundle directory name}:ro
       - ./:/e2e:ro

@@ -1,7 +1,7 @@
 <?php
 // Boots the real Mautic kernel, builds every plugin service and fires the dynamic content event through the real
 // dispatcher: unit tests with mocks see neither the wiring nor Mautic's own event classes.
-require '/var/www/html/app/autoload.php';
+require '/var/www/html/autoload.php';
 
 use Mautic\CoreBundle\Event\TokenReplacementEvent;
 use Mautic\DynamicContentBundle\DynamicContentEvents;

@@ -1,13 +1,7 @@
 <phpunit
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="http://schema.phpunit.de/6.0/phpunit.xsd"
+        xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.6/phpunit.xsd"
         bootstrap="./Tests/tests_bootstrap.php"
-        convertErrorsToExceptions="true"
-        convertNoticesToExceptions="true"
-        convertWarningsToExceptions="true"
-        stopOnFailure="false"
-        processIsolation="false"
-        backupGlobals="false"
         colors="true"
         >
     <testsuites>
@@ -15,12 +9,12 @@
             <directory>./Tests</directory>
         </testsuite>
     </testsuites>
-    <filter>
-        <whitelist addUncoveredFilesFromWhitelist="true" processUncoveredFilesFromWhitelist="false">
+    <coverage>
+        <include>
             <directory>./Config</directory>
             <directory>./EventListener</directory>
             <directory>./Service</directory>
             <file>./GranamCzechVocativeBundle.php</file>
-        </whitelist>
-    </filter>
+        </include>
+    </coverage>
 </phpunit>

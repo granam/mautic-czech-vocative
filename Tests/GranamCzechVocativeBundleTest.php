@@ -24,7 +24,7 @@ class GranamCzechVocativeBundleTest extends TestCase
     public function Bundled_library_cannot_clash_with_another_copy_of_it()
     {
         $source = \file_get_contents(__DIR__ . '/../CzechVocative/CzechName.php');
-        self::assertContains('namespace MauticPlugin\GranamCzechVocativeBundle\CzechVocative;', $source);
-        self::assertNotContains('Granam\CzechVocative', $source);
+        self::assertStringContainsString('namespace MauticPlugin\GranamCzechVocativeBundle\CzechVocative;', $source);
+        self::assertStringNotContainsString('Granam\CzechVocative', $source);
     }
 }

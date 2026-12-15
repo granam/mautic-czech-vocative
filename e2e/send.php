@@ -76,15 +76,24 @@ function visitPageWithSlot(string $slotName): array
 {
     global $mautic;
     $curl = curl_init();
+    $cookies = [];
     curl_setopt_array($curl, [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_COOKIEFILE => '', // keeps cookies between both requests
+        // Mautic 4.4 sends only Secure cookies and curl itself would not return them over plain HTTP
+        CURLOPT_HEADERFUNCTION => function ($curl, string $header) use (&$cookies): int {
+            if (preg_match('~^Set-Cookie:\s*([^;]+)~i', $header, $matches)) {
+                $cookies[] = $matches[1];
+            }
+
+            return strlen($header);
+        },
         // Mautic does not track visitors from local and private addresses
         CURLOPT_HTTPHEADER => ['X-Forwarded-For: 203.0.113.7'],
     ]);
     // Only the page hit creates the visitor's contact, a slot alone is given to nobody.
     foreach (["$mautic/mtc/event?page_url=http%3A%2F%2Fexample.com%2F", "$mautic/dwc/$slotName"] as $url) {
         curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_COOKIE, implode('; ', $cookies));
         $body = curl_exec($curl);
         $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
         if ($body === false || $status >= 400) {

@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 namespace MauticPlugin\GranamCzechVocativeBundle\CzechVocative;
 
 class CzechName
@@ -10,24 +13,22 @@ class CzechName
      * @param boolean|null $isLastName
      * @return string Jméno v 5. pádu
      */
-    public function vocative(string $name, bool $isWoman = null, bool $isLastName = null): string
+    public function vocative(string $name, ?bool $isWoman = null, ?bool $isLastName = null): string
     {
         $name = trim($name);
-        if (preg_match('~[^[:alpha:]]$~u', $name)) {
-            return $name; // name with trailing non-letter is left untouched
+        if ($name === '' || preg_match('~[^[:alpha:]]$~u', $name)) {
+            return $name; // empty name or name with trailing non-letter is left untouched
         }
         $name = mb_convert_case($name, MB_CASE_TITLE, 'UTF-8');
         $key = mb_strtolower($name, 'UTF-8');
 
-        if ($isWoman === null) {
-            $isWoman = !$this->isMale($key);
-        }
+        $isWoman ??= !$this->isMale($key);
 
         if ($isWoman) {
             if ($isLastName === null) {
-                list(, $type) = $this->getMatchingSuffix(
+                [, $type] = $this->getMatchingSuffix(
                     $key,
-                    $this->getWomanFirstVsLastNameSuffixes()
+                    $this->getWomanFirstVsLastNameSuffixes(),
                 );
 
                 $isLastName = $type === 'l';
@@ -52,9 +53,9 @@ class CzechName
     {
         $name = mb_strtolower($name, 'UTF-8');
 
-        list(, $sex) = $this->getMatchingSuffix(
+        [, $sex] = $this->getMatchingSuffix(
             $name,
-            $this->getManVsWomanSuffixes()
+            $this->getManVsWomanSuffixes(),
         );
 
         return $sex !== 'w';
@@ -62,9 +63,9 @@ class CzechName
 
     private function vocativeMan(string $name, string $key): string
     {
-        list($match, $suffix) = $this->getMatchingSuffix(
+        [$match, $suffix] = $this->getMatchingSuffix(
             $key,
-            $this->getManSuffixes()
+            $this->getManSuffixes(),
         );
 
         if ($match) {
@@ -90,9 +91,8 @@ class CzechName
     }
 
     /**
-     * @param string $name
-     * @param array $suffixes
-     * @return array
+     * @param array<string, string> $suffixes
+     * @return array{string, string} matched suffix and its replacement
      */
     private function getMatchingSuffix(string $name, array $suffixes): array
     {
@@ -107,42 +107,59 @@ class CzechName
         return ['', $suffixes['']];
     }
 
-    private $_manSuffixes;
-    private $_manVsWomanSuffixes;
-    private $_womanFirstVsLastSuffixes;
+    /** @var array<string, string>|null */
+    private ?array $_manSuffixes = null;
+    /** @var array<string, string>|null */
+    private ?array $_manVsWomanSuffixes = null;
+    /** @var array<string, string>|null */
+    private ?array $_womanFirstVsLastSuffixes = null;
 
+    /**
+     * @return array<string, string>
+     */
     private function getManSuffixes(): array
     {
-        if ($this->_manSuffixes === null) {
-            $this->_manSuffixes = $this->readSuffixes('man_suffixes');
-        }
+        $this->_manSuffixes ??= $this->readSuffixes('man_suffixes');
 
         return $this->_manSuffixes;
     }
 
+    /**
+     * @return array<string, string>
+     */
     private function readSuffixes(string $file): array
     {
-        $filename = __DIR__ . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . $file;
+        $filename = __DIR__ . '/data/' . $file;
+        $serialized = file_get_contents($filename);
+        if ($serialized === false) {
+            throw new \RuntimeException("Can not read suffixes from {$filename}");
+        }
+        $suffixes = unserialize($serialized, ['allowed_classes' => false]);
+        if (!is_array($suffixes)) {
+            throw new \RuntimeException("Suffixes in {$filename} are not a serialized array");
+        }
 
-        return \unserialize(\file_get_contents($filename), ['allowed_classes' => false]);
+        /** @var array<string, string> $suffixes */
+        return $suffixes;
     }
 
+    /**
+     * @return array<string, string>
+     */
     private function getManVsWomanSuffixes(): array
     {
-        if ($this->_manVsWomanSuffixes === null) {
-            $this->_manVsWomanSuffixes = $this->readSuffixes('man_vs_woman_suffixes');
-        }
+        $this->_manVsWomanSuffixes ??= $this->readSuffixes('man_vs_woman_suffixes');
 
         return $this->_manVsWomanSuffixes;
     }
 
+    /**
+     * @return array<string, string>
+     */
     private function getWomanFirstVsLastNameSuffixes(): array
     {
-        if ($this->_womanFirstVsLastSuffixes === null) {
-            $this->_womanFirstVsLastSuffixes = $this->readSuffixes('woman_first_vs_last_name_suffixes');
-        }
+        $this->_womanFirstVsLastSuffixes ??= $this->readSuffixes('woman_first_vs_last_name_suffixes');
 
         return $this->_womanFirstVsLastSuffixes;
     }
-
 }

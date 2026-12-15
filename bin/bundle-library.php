@@ -1,13 +1,13 @@
 <?php
-// Mautic 2 and 3 plugins are installed by copying a directory, without Composer, so the library ships inside the
-// bundle. Its namespace is rewritten so that it cannot clash with another plugin's copy of granam/czech-vocative.
+// The plugin can be installed by copying a directory, without Composer, so the library ships inside the bundle.
+// Its namespace is rewritten so that it cannot clash with another plugin's copy of granam/czech-vocative.
 // Usage: php bin/bundle-library.php <vendor dir with granam/czech-vocative> <target directory>
 
 if ($argc !== 3) {
     fwrite(STDERR, "Usage: php {$argv[0]} <vendor dir> <target dir>\n");
     exit(2);
 }
-$sourceDir = $argv[1] . '/granam/czech-vocative/Granam/CzechVocative';
+$sourceDir = $argv[1] . '/granam/czech-vocative/src';
 $targetDir = $argv[2];
 
 $source = file_get_contents($sourceDir . '/CzechName.php');

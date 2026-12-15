@@ -5,7 +5,7 @@ set -o errexit -o nounset -o pipefail
 e2e_dir="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_SOURCE="$(cd "$1" && pwd)"
 PLUGIN_DIR="$2"
-MAUTIC_IMAGE="${MAUTIC_IMAGE:-mautic/mautic:v3-apache}"
+MAUTIC_IMAGE="${MAUTIC_IMAGE:-mautic/mautic:v4-apache}"
 MAUTIC_TAG="$(basename "$MAUTIC_IMAGE" | tr -c 'a-z0-9\n' '-')"
 export PLUGIN_SOURCE PLUGIN_DIR MAUTIC_IMAGE MAUTIC_TAG
 compose=(docker compose --project-directory "$e2e_dir" --file "$e2e_dir/compose.yaml")
@@ -20,11 +20,13 @@ echo "=== $MAUTIC_IMAGE with $PLUGIN_SOURCE as plugins/$PLUGIN_DIR"
 "${compose[@]}" up --detach mautic > /dev/null 2>&1
 # The image copies Mautic into its web root on first start, after a 10 s warning because the mounts make it non-empty.
 for attempt in $(seq 1 90); do
-    if "${compose[@]}" logs mautic 2>&1 | grep --quiet 'This server is now configured to run Mautic'; then
+    if "${compose[@]}" logs mautic 2>&1 | grep --quiet 'Starting mautic'; then
         break
     fi
     sleep 2
 done
+# Not mounted: the image's entrypoint changes the owner of this file and ends when it can not.
+"${in_mautic[@]}" cp /e2e/local.php app/config/local.php
 "${in_mautic[@]}" php bin/console mautic:install:data --force --env=prod > /dev/null
 "${in_mautic[@]}" php bin/console cache:clear --env=prod > /dev/null
 status=0

@@ -183,7 +183,7 @@ class NameToVocativeConverterTest extends GranamTestWithMockery
     public function I_got_untouched_names_with_trailing_non_letters()
     {
         $withTrailingNonLetters = 'What ? !';
-        self::assertNotRegExp('~[[:alpha:]]$~u', $withTrailingNonLetters);
+        self::assertDoesNotMatchRegularExpression('~[[:alpha:]]$~u', $withTrailingNonLetters);
         $this->checkEmailContentConversion($withTrailingNonLetters, true /* conversion should be called */, $withTrailingNonLetters);
     }
 

@@ -6,7 +6,7 @@ use PHPUnit\Framework\TestCase;
 
 class GranamTestWithMockery extends TestCase
 {
-    protected function tearDown()
+    protected function tearDown(): void
     {
         \Mockery::close();
     }
