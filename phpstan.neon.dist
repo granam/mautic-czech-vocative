@@ -2,6 +2,8 @@ parameters:
     level: 5
     phpVersion: 70100
     paths:
-        - FOM/MauticVocativeBundle
-    excludePaths:
-        - FOM/MauticVocativeBundle/vendor
+        - Config
+        - EventListener
+        - Service
+        - Tests
+        - GranamCzechVocativeBundle.php

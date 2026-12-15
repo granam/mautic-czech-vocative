@@ -7,14 +7,17 @@ DOCKER_RUN = docker run --rm --user $(shell id -u):$(shell id -g) --volume "$(CU
 # Composer runs in its own image (old Debian-based PHP images can no longer install git or unzip) and resolves
 # for the cell's PHP through platform.php; tests only load Mautic classes, so its runtime extensions are not needed.
 COMPOSER_RUN = $(DOCKER_RUN) --env COMPOSER_HOME=/app/$(CELL_DIR)/composer-home \
-	--env COMPOSER_CACHE_DIR=/app/var/composer-cache --env COMPOSER=$(CELL_DIR)/composer.json composer:2
+	--env COMPOSER_CACHE_DIR=/app/var/composer-cache --env COMPOSER=$(CELL_DIR)/composer.json \
+	--env COMPOSER_ROOT_VERSION=$(VERSION) composer:2
 
-.PHONY: help install test phpstan e2e shell
+.PHONY: help install test phpstan library zip e2e shell
 
 help:
 	@echo "make test [MAUTIC=$(MAUTIC)] [PHP=$(PHP)]   PHPUnit against that Mautic on that PHP"
 	@echo "make phpstan [MAUTIC=…] [PHP=…]           PHPStan against that Mautic's code"
-	@echo "make e2e [MAUTIC_IMAGE=…]                 real Mautic in Docker: services built, a real email vocalized"
+	@echo "make library                              refresh the bundled copy of granam/czech-vocative"
+	@echo "make zip                                  $(BUILD_DIR)/$(BUNDLE)-$(VERSION).zip from the working tree"
+	@echo "make e2e [MAUTIC_IMAGE=…]                 real Mautic in Docker with the unpacked zip: a real email vocalized"
 
 # Each cell gets its own composer.json copy, so its lock file pins exactly that Mautic.
 $(CELL_DIR)/composer.json: composer.json
@@ -25,7 +28,7 @@ $(CELL_DIR)/composer.json: composer.json
 
 install: $(CELL_DIR)/composer.json
 	$(COMPOSER_RUN) composer update --no-interaction --no-progress --quiet --ignore-platform-req='ext-*'
-	$(COMPOSER_RUN) composer show mautic/core | grep --quiet --line-regexp 'versions : \* $(MAUTIC)' \
+	$(COMPOSER_RUN) composer show mautic/core | grep --line-regexp 'versions : \* $(MAUTIC)' > /dev/null \
 		|| { echo "mautic/core is not $(MAUTIC)"; exit 1; }
 
 test: install
@@ -43,9 +46,22 @@ phpstan: install $(TOOLS_DIR)/vendor/bin/phpstan
 	$(DOCKER_RUN) php:8.3-cli php -d memory_limit=1G $(TOOLS_DIR)/vendor/bin/phpstan analyse --no-progress \
 		--autoload-file=$(CELL_DIR)/vendor/autoload.php
 
+# The bundled copy is committed, so a plain copy or a Composer install of the repository works as it is.
+library: install
+	$(DOCKER_RUN) php:$(PHP)-cli php bin/bundle-library.php $(CELL_DIR)/vendor CzechVocative
+
+BUNDLE = GranamCzechVocativeBundle
+VERSION = $(shell sed -n "s/^ *'version' => '\(.*\)',$$/\1/p" Config/config.php)
+BUILD_DIR = var/build
+LOWEST_PHP = 7.0
+zip:
+	bin/package.sh $(BUILD_DIR) $(VERSION)
+	$(DOCKER_RUN) php:$(LOWEST_PHP)-cli sh -c \
+		'find $(BUILD_DIR)/$(BUNDLE) -name "*.php" -print0 | xargs -0 -n 1 php -d display_errors=stderr -l > /dev/null'
+
 MAUTIC_IMAGE ?= mautic/mautic:2.7-apache
-e2e:
-	MAUTIC_IMAGE=$(MAUTIC_IMAGE) e2e/run.sh FOM/MauticVocativeBundle MauticVocativeBundle
+e2e: zip
+	MAUTIC_IMAGE=$(MAUTIC_IMAGE) e2e/run.sh $(BUILD_DIR)/$(BUNDLE) $(BUNDLE)
 
 shell:
 	docker run --rm --interactive --tty --user $(shell id -u):$(shell id -g) --volume "$(CURDIR)":/app --workdir /app \

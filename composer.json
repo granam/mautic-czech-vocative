@@ -1,16 +1,29 @@
 {
-  "name": "friendsofmautic/vocative",
+  "name": "granam/mautic-czech-vocative-bundle",
   "license": "MIT",
-  "type": "mautic-bundle",
-  "description": "Modifier for first names to convert their base form to vocative",
+  "type": "mautic-plugin",
+  "description": "Mautic 2 plugin converting a first name to its Czech vocative, e.g. in an email salutation",
+  "keywords": [
+    "mautic",
+    "plugin",
+    "vocative",
+    "salutation",
+    "czech"
+  ],
+  "extra": {
+    "install-directory-name": "GranamCzechVocativeBundle"
+  },
   "autoload": {
     "psr-4": {
-      "MauticPlugin\\": "FOM/"
+      "MauticPlugin\\GranamCzechVocativeBundle\\": ""
     }
   },
   "require": {
     "php": ">=7.0",
-    "ext-iconv": "*"
+    "ext-mbstring": "*"
+  },
+  "conflict": {
+    "mautic/core-lib": "*"
   },
   "require-dev": {
     "friendsofmautic/bundle-skeleton": "^2.7",
