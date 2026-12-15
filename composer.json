@@ -2,7 +2,7 @@
   "name": "granam/mautic-czech-vocative-bundle",
   "license": "MIT",
   "type": "mautic-plugin",
-  "description": "Mautic 2 plugin converting a first name to its Czech vocative, e.g. in an email salutation",
+  "description": "Mautic 3 plugin converting a first name to its Czech vocative, e.g. in an email salutation",
   "keywords": [
     "mautic",
     "plugin",
@@ -19,17 +19,17 @@
     }
   },
   "require": {
-    "php": ">=7.0",
+    "php": ">=7.2",
     "ext-mbstring": "*"
   },
   "conflict": {
     "mautic/core-lib": "*"
   },
   "require-dev": {
-    "friendsofmautic/bundle-skeleton": "^2.7",
+    "friendsofmautic/bundle-skeleton": "^3.0",
     "granam/czech-vocative": "2.0.0",
     "mockery/mockery": "^1.0",
-    "phpunit/phpunit": "^6.5 || ^7.5"
+    "phpunit/phpunit": "^7.5"
   },
   "repositories": [
     {
@@ -39,6 +39,19 @@
     {
       "type": "git",
       "url": "https://github.com/mautic/intl.git"
+    },
+    {
+      "type": "package",
+      "package": {
+        "name": "mautic/grapejs-builder",
+        "version": "1.0-RC4",
+        "type": "mautic-plugin",
+        "source": {
+          "url": "https://github.com/mautic/plugin-grapesjs-builder.git",
+          "type": "git",
+          "reference": "1.0-RC4"
+        }
+      }
     }
   ],
   "minimum-stability": "dev",

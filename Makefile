@@ -1,6 +1,6 @@
-# One test cell = one Mautic version on one PHP version, e.g. `make test MAUTIC=2.16.5 PHP=7.3`.
-MAUTIC ?= 2.7.0
-PHP ?= 7.0
+# One test cell = one Mautic version on one PHP version, e.g. `make test MAUTIC=3.3.5 PHP=7.4`.
+MAUTIC ?= 3.0.2
+PHP ?= 7.2
 CELL_DIR = var/mautic-$(MAUTIC)-php-$(PHP)
 DOCKER_RUN = docker run --rm --user $(shell id -u):$(shell id -g) --volume "$(CURDIR)":/app --workdir /app \
 	--env COMPOSER_VENDOR_DIR=$(CELL_DIR)/vendor
@@ -10,7 +10,7 @@ COMPOSER_RUN = $(DOCKER_RUN) --env COMPOSER_HOME=/app/$(CELL_DIR)/composer-home 
 	--env COMPOSER_CACHE_DIR=/app/var/composer-cache --env COMPOSER=$(CELL_DIR)/composer.json \
 	--env COMPOSER_ROOT_VERSION=$(VERSION) composer:2
 
-.PHONY: help ci install test test-all phpstan phpstan-all library library-check zip e2e e2e-2.16 shell
+.PHONY: help ci install test test-all phpstan phpstan-all library library-check zip e2e e2e-3.0 shell
 
 help:
 	@echo "make ci                                   all checks on the lowest and highest supported versions"
@@ -19,7 +19,7 @@ help:
 	@echo "make library                              refresh the bundled copy of granam/czech-vocative"
 	@echo "make zip                                  $(BUILD_DIR)/$(BUNDLE)-$(VERSION).zip from the working tree"
 	@echo "make e2e [MAUTIC_IMAGE=…]                 real Mautic in Docker with the unpacked zip: a real email vocalized"
-	@echo "make e2e-2.16                             the same on Mautic 2.16.5, which has no official image"
+	@echo "make e2e-3.0                              the same on Mautic 3.0.2, which has no official image"
 
 # Each cell gets its own composer.json copy, so its lock file pins exactly that Mautic.
 $(CELL_DIR)/composer.json: composer.json
@@ -36,7 +36,7 @@ install: $(CELL_DIR)/composer.json
 test: install
 	$(DOCKER_RUN) php:$(PHP)-cli php $(CELL_DIR)/vendor/bin/phpunit
 
-# PHPStan 1.12 is the last one able to check for PHP 7.1; it runs on a current PHP and only reads the cell's code.
+# PHPStan 1.12 is the last one able to check for PHP 7.2; it runs on a current PHP and only reads the cell's code.
 TOOLS_DIR = var/tools
 $(TOOLS_DIR)/vendor/phpstan/phpstan-mockery:
 	mkdir -p $(TOOLS_DIR)
@@ -55,35 +55,36 @@ library: install
 BUNDLE = GranamCzechVocativeBundle
 VERSION = $(shell sed -n "s/^ *'version' => '\(.*\)',$$/\1/p" Config/config.php)
 BUILD_DIR = var/build
-LOWEST_PHP = 7.0
+LOWEST_PHP = 7.2
 zip:
 	bin/package.sh $(BUILD_DIR) $(VERSION)
 	$(DOCKER_RUN) php:$(LOWEST_PHP)-cli sh -c \
 		'find $(BUILD_DIR)/$(BUNDLE) -name "*.php" -print0 | xargs -0 -n 1 php -d display_errors=stderr -l > /dev/null'
 
-MAUTIC_IMAGE ?= mautic/mautic:2.7-apache
+MAUTIC_IMAGE ?= mautic/mautic:v3-apache
 e2e: zip
 	MAUTIC_IMAGE=$(MAUTIC_IMAGE) e2e/run.sh $(BUILD_DIR)/$(BUNDLE) $(BUNDLE)
 
-e2e-2.16:
-	docker build --quiet --tag vocative-e2e-mautic:2.16.5 --build-arg MAUTIC_VERSION=2.16.5 \
-		--build-arg MAUTIC_SHA256=5bfe89328aa82390fd6794a8d02c8e92b7b9eabd26fdf4e9f312ca4fb7d485c7 e2e
-	$(MAKE) --no-print-directory e2e MAUTIC_IMAGE=vocative-e2e-mautic:2.16.5
+e2e-3.0:
+	docker build --quiet --tag vocative-e2e-mautic:3.0.2 --build-arg MAUTIC_VERSION=3.0.2 \
+		--build-arg MAUTIC_SHA256=b1840a3c1eecdd07a04e126d4eb77a5dad5f87eb03a165d10aea0d435a27abb5 e2e
+	$(MAKE) --no-print-directory e2e MAUTIC_IMAGE=vocative-e2e-mautic:3.0.2
 
 test-all:
-	$(MAKE) --no-print-directory test MAUTIC=2.7.0 PHP=7.0
-	$(MAKE) --no-print-directory test MAUTIC=2.16.5 PHP=7.0
-	$(MAKE) --no-print-directory test MAUTIC=2.16.5 PHP=7.3
+	$(MAKE) --no-print-directory test MAUTIC=3.0.2 PHP=7.2
+	$(MAKE) --no-print-directory test MAUTIC=3.0.2 PHP=7.3
+	$(MAKE) --no-print-directory test MAUTIC=3.3.5 PHP=7.3
+	$(MAKE) --no-print-directory test MAUTIC=3.3.5 PHP=7.4
 
 phpstan-all:
-	$(MAKE) --no-print-directory phpstan MAUTIC=2.7.0 PHP=7.0
-	$(MAKE) --no-print-directory phpstan MAUTIC=2.16.5 PHP=7.3
+	$(MAKE) --no-print-directory phpstan MAUTIC=3.0.2 PHP=7.2
+	$(MAKE) --no-print-directory phpstan MAUTIC=3.3.5 PHP=7.4
 
 library-check: library
 	@test -z "$$(git status --porcelain CzechVocative)" \
 		|| { git status --short CzechVocative; echo "CzechVocative/ differs from the library, commit 'make library'"; exit 1; }
 
-ci: test-all phpstan-all library-check e2e e2e-2.16
+ci: test-all phpstan-all library-check e2e e2e-3.0
 
 shell:
 	docker run --rm --interactive --tty --user $(shell id -u):$(shell id -g) --volume "$(CURDIR)":/app --workdir /app \

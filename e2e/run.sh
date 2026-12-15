@@ -5,7 +5,7 @@ set -o errexit -o nounset -o pipefail
 e2e_dir="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_SOURCE="$(cd "$1" && pwd)"
 PLUGIN_DIR="$2"
-MAUTIC_IMAGE="${MAUTIC_IMAGE:-mautic/mautic:2.7-apache}"
+MAUTIC_IMAGE="${MAUTIC_IMAGE:-mautic/mautic:v3-apache}"
 MAUTIC_TAG="$(basename "$MAUTIC_IMAGE" | tr -c 'a-z0-9\n' '-')"
 export PLUGIN_SOURCE PLUGIN_DIR MAUTIC_IMAGE MAUTIC_TAG
 compose=(docker compose --project-directory "$e2e_dir" --file "$e2e_dir/compose.yaml")
@@ -25,8 +25,8 @@ for attempt in $(seq 1 90); do
     fi
     sleep 2
 done
-"${in_mautic[@]}" php app/console mautic:install:data --force --env=prod > /dev/null
-"${in_mautic[@]}" php app/console cache:clear --env=prod > /dev/null
+"${in_mautic[@]}" php bin/console mautic:install:data --force --env=prod > /dev/null
+"${in_mautic[@]}" php bin/console cache:clear --env=prod > /dev/null
 status=0
 "${in_mautic[@]}" php /e2e/smoke.php || status=1
 "${in_mautic[@]}" php /e2e/send.php || status=1

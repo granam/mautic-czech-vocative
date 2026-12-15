@@ -78,7 +78,7 @@ $message = sendEmail(
     $contact,
     $recipient,
     'Ahoj [{contactfield=firstname}|vocative]!',
-    'Milý [{leadfield=firstname}|vocative],'
+    'Milý [{contactfield=firstname}|vocative],'
     . ' alias [{contactfield=firstname}|vocative(sirius,andromeda,Batman)],'
     . ' pevné [Cassandra|vocative].'
 );

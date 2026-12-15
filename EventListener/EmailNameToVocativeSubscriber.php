@@ -1,12 +1,12 @@
 <?php
 namespace MauticPlugin\GranamCzechVocativeBundle\EventListener;
 
-use Mautic\CoreBundle\EventListener\CommonSubscriber;
 use Mautic\EmailBundle\EmailEvents;
 use Mautic\EmailBundle\Event\EmailSendEvent;
 use MauticPlugin\GranamCzechVocativeBundle\Service\NameToVocativeConverter;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
-class EmailNameToVocativeSubscriber extends CommonSubscriber
+class EmailNameToVocativeSubscriber implements EventSubscriberInterface
 {
 
     /**
