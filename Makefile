@@ -10,9 +10,10 @@ COMPOSER_RUN = $(DOCKER_RUN) --env COMPOSER_HOME=/app/$(CELL_DIR)/composer-home 
 	--env COMPOSER_CACHE_DIR=/app/var/composer-cache --env COMPOSER=$(CELL_DIR)/composer.json \
 	--env COMPOSER_ROOT_VERSION=$(VERSION) composer:2
 
-.PHONY: help install test phpstan library zip e2e e2e-2.16 shell
+.PHONY: help ci install test test-all phpstan phpstan-all library library-check zip e2e e2e-2.16 shell
 
 help:
+	@echo "make ci                                   all checks on the lowest and highest supported versions"
 	@echo "make test [MAUTIC=$(MAUTIC)] [PHP=$(PHP)]   PHPUnit against that Mautic on that PHP"
 	@echo "make phpstan [MAUTIC=…] [PHP=…]           PHPStan against that Mautic's code"
 	@echo "make library                              refresh the bundled copy of granam/czech-vocative"
@@ -68,6 +69,21 @@ e2e-2.16:
 	docker build --quiet --tag vocative-e2e-mautic:2.16.5 --build-arg MAUTIC_VERSION=2.16.5 \
 		--build-arg MAUTIC_SHA256=5bfe89328aa82390fd6794a8d02c8e92b7b9eabd26fdf4e9f312ca4fb7d485c7 e2e
 	$(MAKE) --no-print-directory e2e MAUTIC_IMAGE=vocative-e2e-mautic:2.16.5
+
+test-all:
+	$(MAKE) --no-print-directory test MAUTIC=2.7.0 PHP=7.0
+	$(MAKE) --no-print-directory test MAUTIC=2.16.5 PHP=7.0
+	$(MAKE) --no-print-directory test MAUTIC=2.16.5 PHP=7.3
+
+phpstan-all:
+	$(MAKE) --no-print-directory phpstan MAUTIC=2.7.0 PHP=7.0
+	$(MAKE) --no-print-directory phpstan MAUTIC=2.16.5 PHP=7.3
+
+library-check: library
+	@test -z "$$(git status --porcelain CzechVocative)" \
+		|| { git status --short CzechVocative; echo "CzechVocative/ differs from the library, commit 'make library'"; exit 1; }
+
+ci: test-all phpstan-all library-check e2e e2e-2.16
 
 shell:
 	docker run --rm --interactive --tty --user $(shell id -u):$(shell id -g) --volume "$(CURDIR)":/app --workdir /app \

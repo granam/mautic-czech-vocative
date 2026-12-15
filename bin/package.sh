@@ -3,13 +3,13 @@
 # so E2E tests what users unzip. Usage: bin/package.sh <output dir> <version>
 set -o errexit -o nounset -o pipefail
 
+mkdir -p "$1"
 output_dir=$(realpath "$1")
 version=$2
 bundle=GranamCzechVocativeBundle
 repo_dir=$(git rev-parse --show-toplevel)
 
 rm -rf "$output_dir/$bundle" "$output_dir/$bundle-$version.zip" "$output_dir/index"
-mkdir -p "$output_dir"
 export GIT_INDEX_FILE="$output_dir/index"
 git -C "$repo_dir" add --all
 tree=$(git -C "$repo_dir" write-tree)
