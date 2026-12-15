@@ -1,0 +1,52 @@
+# One test cell = one Mautic version on one PHP version, e.g. `make test MAUTIC=2.16.5 PHP=7.3`.
+MAUTIC ?= 2.7.0
+PHP ?= 7.0
+CELL_DIR = var/mautic-$(MAUTIC)-php-$(PHP)
+DOCKER_RUN = docker run --rm --user $(shell id -u):$(shell id -g) --volume "$(CURDIR)":/app --workdir /app \
+	--env COMPOSER_VENDOR_DIR=$(CELL_DIR)/vendor
+# Composer runs in its own image (old Debian-based PHP images can no longer install git or unzip) and resolves
+# for the cell's PHP through platform.php; tests only load Mautic classes, so its runtime extensions are not needed.
+COMPOSER_RUN = $(DOCKER_RUN) --env COMPOSER_HOME=/app/$(CELL_DIR)/composer-home \
+	--env COMPOSER_CACHE_DIR=/app/var/composer-cache --env COMPOSER=$(CELL_DIR)/composer.json composer:2
+
+.PHONY: help install test phpstan e2e shell
+
+help:
+	@echo "make test [MAUTIC=$(MAUTIC)] [PHP=$(PHP)]   PHPUnit against that Mautic on that PHP"
+	@echo "make phpstan [MAUTIC=…] [PHP=…]           PHPStan against that Mautic's code"
+	@echo "make e2e [MAUTIC_IMAGE=…]                 real Mautic in Docker: services built, a real email vocalized"
+
+# Each cell gets its own composer.json copy, so its lock file pins exactly that Mautic.
+$(CELL_DIR)/composer.json: composer.json
+	mkdir -p $(CELL_DIR)
+	cp composer.json $@
+	$(COMPOSER_RUN) composer config platform.php $(PHP).99
+	$(COMPOSER_RUN) composer require --dev --no-update friendsofmautic/bundle-skeleton:$(MAUTIC)
+
+install: $(CELL_DIR)/composer.json
+	$(COMPOSER_RUN) composer update --no-interaction --no-progress --quiet --ignore-platform-req='ext-*'
+	$(COMPOSER_RUN) composer show mautic/core | grep --quiet --line-regexp 'versions : \* $(MAUTIC)' \
+		|| { echo "mautic/core is not $(MAUTIC)"; exit 1; }
+
+test: install
+	$(DOCKER_RUN) php:$(PHP)-cli php $(CELL_DIR)/vendor/bin/phpunit
+
+# PHPStan 1.12 is the last one able to check for PHP 7.1; it runs on a current PHP and only reads the cell's code.
+TOOLS_DIR = var/tools
+$(TOOLS_DIR)/vendor/bin/phpstan:
+	mkdir -p $(TOOLS_DIR)
+	$(DOCKER_RUN) --env COMPOSER_HOME=/tmp/composer-home --env COMPOSER_CACHE_DIR=/app/var/composer-cache \
+		--env COMPOSER_VENDOR_DIR=vendor composer:2 \
+		composer --working-dir=$(TOOLS_DIR) require --quiet --no-interaction phpstan/phpstan:^1.12
+
+phpstan: install $(TOOLS_DIR)/vendor/bin/phpstan
+	$(DOCKER_RUN) php:8.3-cli php -d memory_limit=1G $(TOOLS_DIR)/vendor/bin/phpstan analyse --no-progress \
+		--autoload-file=$(CELL_DIR)/vendor/autoload.php
+
+MAUTIC_IMAGE ?= mautic/mautic:2.7-apache
+e2e:
+	MAUTIC_IMAGE=$(MAUTIC_IMAGE) e2e/run.sh FOM/MauticVocativeBundle MauticVocativeBundle
+
+shell:
+	docker run --rm --interactive --tty --user $(shell id -u):$(shell id -g) --volume "$(CURDIR)":/app --workdir /app \
+		--env COMPOSER_VENDOR_DIR=$(CELL_DIR)/vendor php:$(PHP)-cli bash

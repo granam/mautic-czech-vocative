@@ -1,0 +1,30 @@
+# Throwaway Mautic with the plugin mounted, for `make e2e`; no host ports, the test talks to it inside the network.
+name: vocative-e2e-${MAUTIC_TAG:-2.7}
+
+services:
+  db:
+    image: mysql:5.7
+    environment:
+      MYSQL_ROOT_PASSWORD: mautic
+      MYSQL_DATABASE: mautic
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--password=mautic"]
+      interval: 3s
+      retries: 40
+
+  mailpit:
+    image: axllent/mailpit:latest
+
+  mautic:
+    image: ${MAUTIC_IMAGE:-mautic/mautic:2.7-apache}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MAUTIC_DB_HOST: db
+      MAUTIC_DB_PASSWORD: mautic
+      MAUTIC_RUN_CRON_JOBS: "false"
+    volumes:
+      - ./local.php:/var/www/html/app/config/local.php:ro
+      - ${PLUGIN_SOURCE:?path of the plugin directory to install}:/var/www/html/plugins/${PLUGIN_DIR:?bundle directory name}:ro
+      - ./:/e2e:ro

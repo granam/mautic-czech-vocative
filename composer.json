@@ -13,20 +13,29 @@
     "ext-iconv": "*"
   },
   "require-dev": {
-    "granam/czech-vocative": "~2.0",
-    "friendsofmautic/bundle-skeleton": "^2.0",
-    "phpunit/phpunit": "~6.0",
-    "mockery/mockery": "~1.0"
+    "friendsofmautic/bundle-skeleton": "^2.7",
+    "granam/czech-vocative": "2.0.0",
+    "mockery/mockery": "^1.0",
+    "phpunit/phpunit": "^6.5 || ^7.5"
   },
   "repositories": [
     {
       "type": "git",
-      "url": "https://github.com/mautic/mautic.git"
+      "url": "https://github.com/mautic/BazingaOAuthServerBundle.git"
+    },
+    {
+      "type": "git",
+      "url": "https://github.com/mautic/intl.git"
     }
   ],
   "minimum-stability": "dev",
   "prefer-stable": true,
-  "scripts": {
-    "pre-autoload-dump": "MauticPlugin\\MauticVocativeBundle\\MauticVocativeBundle::includeLibraryToBundle"
+  "config": {
+    "allow-plugins": false,
+    "policy": {
+      "advisories": {
+        "block": false
+      }
+    }
   }
 }
