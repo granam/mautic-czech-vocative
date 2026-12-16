@@ -1,0 +1,35 @@
+name: Tests
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    name: make ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [test-all, phpstan-all, library-check, e2e, e2e-4.0]
+    steps:
+      - uses: actions/checkout@v7
+      - run: make ${{ matrix.target }}
+
+  zip:
+    name: Release zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag equals the plugin version
+        if: github.ref_type == 'tag'
+        run: |
+          if ! grep --quiet --fixed-strings "'version' => '$GITHUB_REF_NAME'," Config/config.php; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the version in Config/config.php"
+            exit 1
+          fi
+      - run: make zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GranamCzechVocativeBundle
+          path: var/build/*.zip
+          if-no-files-found: error

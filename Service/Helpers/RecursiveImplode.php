@@ -3,7 +3,7 @@ namespace MauticPlugin\GranamCzechVocativeBundle\Service\Helpers;
 
 class RecursiveImplode
 {
-    public static function implode(array $values): string
+    public static function implode(array $values)
     {
         return implode(
             array_map(
@@ -11,6 +11,7 @@ class RecursiveImplode
                     if (is_array($value)) {
                         return self::implode($value);
                     }
+
                     return $value;
                 },
                 $values

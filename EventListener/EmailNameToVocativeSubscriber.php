@@ -1,7 +1,4 @@
 <?php
-
-declare(strict_types=1);
-
 namespace MauticPlugin\GranamCzechVocativeBundle\EventListener;
 
 use Mautic\EmailBundle\EmailEvents;
@@ -11,8 +8,6 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 class EmailNameToVocativeSubscriber implements EventSubscriberInterface
 {
-
-    public const SERVICE_ID = 'plugin.vocative.emailNameToVocative.subscriber';
 
     /**
      * @var NameToVocativeConverter
@@ -30,8 +25,8 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            EmailEvents::EMAIL_ON_SEND => ['onEmailGenerate', -999 /* lowest priority - latest */],
-            EmailEvents::EMAIL_ON_DISPLAY => ['onEmailGenerate', -999 /* lowest priority - latest */],
+            EmailEvents::EMAIL_ON_SEND => ['onEmailGenerate', -999 /* lowest priority */],
+            EmailEvents::EMAIL_ON_DISPLAY => ['onEmailGenerate', -999 /* lowest priority */],
         ];
     }
 
@@ -40,11 +35,13 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
      */
     public function onEmailGenerate(EmailSendEvent $event)
     {
-        $content = $event->getSubject()
-            . $event->getContent(true /* with tokens replaced (to get names) */)
-            . $event->getPlainText();
+        // a transport sending a whole batch at once (Mandrill, SparkPost…) needs the same token names for every recipient
+        $tokens = $event->inTokenizationMode() ? [] : $event->getTokens();
+        // Mautic replaces tokens by names only in the content, not in the subject and the plain text
+        $content = \str_ireplace(\array_keys($tokens), $tokens, $event->getSubject() . $event->getPlainText())
+            . $event->getContent(true /* with tokens replaced (to get names) */);
         $tokenList = $this->nameToVocativeConverter->findAndReplace($content);
-        if (count($tokenList) > 0) {
+        if (\count($tokenList) > 0) {
             $event->addTokens($tokenList);
             unset($tokenList);
         }

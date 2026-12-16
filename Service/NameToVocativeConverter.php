@@ -1,14 +1,12 @@
 <?php
 namespace MauticPlugin\GranamCzechVocativeBundle\Service;
 
-use Granam\CzechVocative\CzechName;
+use MauticPlugin\GranamCzechVocativeBundle\CzechVocative\CzechName;
 use MauticPlugin\GranamCzechVocativeBundle\Service\Helpers\NameToVocativeOptions;
 use MauticPlugin\GranamCzechVocativeBundle\Service\Helpers\RecursiveImplode;
 
 class NameToVocativeConverter
 {
-    public const SERVICE_ID = 'plugin.vocative.name_converter';
-
     /**
      * @var CzechName
      */
@@ -31,9 +29,9 @@ class NameToVocativeConverter
                 if ($options->hasEmptyNameAlias()) {
                     $name = (string)$options->getEmptyNameAlias();
                 }
-            } elseif ($options->hasMaleAlias() && $this->name->isMale($name)) {
+            } else if ($options->hasMaleAlias() && $this->name->isMale($name)) {
                 $name = (string)$options->getMaleAlias();
-            } elseif ($options->hasFemaleAlias() && !$this->name->isMale($name)) {
+            } else if ($options->hasFemaleAlias() && !$this->name->isMale($name)) {
                 $name = (string)$options->getFemaleAlias();
             }
         }
@@ -41,12 +39,12 @@ class NameToVocativeConverter
             return '';
         }
 
-        $decodedName = html_entity_decode($name);
+        $decodedName = \html_entity_decode($name);
         if ($decodedName === $name) {
             return $this->name->vocative($name);
         }
 
-        return htmlentities($this->name->vocative($decodedName));
+        return \htmlentities($this->name->vocative($decodedName));
     }
 
     /**
@@ -74,12 +72,12 @@ class NameToVocativeConverter
                         '|', // or
                         [ // second
                             '(?<toVocative2>', $toVocativeRegexp, ')' // without enclosing brackets
-                        ],
+                        ]
                     ],
                     ')', // end of combinations group
                     '\s*', // trailing white characters are trimmed
                     '\|\s*vocative\s*', // with trailing (relatively to name) pipe and keyword "vocative"
-                    '(?:\(+', // options are enclosed in parentheses
+                    '(?:\(+', // options are enclosed in parenthesis
                     [
                         '\s*',
                         '(?<options>[^\)\]]*[^\)\]\s])?', // optional values of options with fail-save by excluded right bracket in case of missing closing parenthesis
@@ -90,17 +88,16 @@ class NameToVocativeConverter
                 ],
                 '(?:\]|%5D)', // closing bracket, native or URL encoded
             ],
-            ')',
+            ')'
         ];
         $regexp = '~' . RecursiveImplode::implode($regexpParts) . '~u'; // u = UTF-8
         $tokens = [];
-        /** @var array|string[][] $matches */
         if (preg_match_all($regexp, $value, $matches) > 0) {
             foreach ($matches['toReplace'] as $index => $toReplace) {
                 $toVocative = '';
                 if ($matches['toVocative1'][$index] !== '') {
                     $toVocative = $matches['toVocative1'][$index];
-                } elseif ($matches['toVocative2'][$index] !== '') {
+                } else if ($matches['toVocative2'][$index] !== '') {
                     $toVocative = $matches['toVocative2'][$index];
                 }
                 $stringOptions = $matches['options'][$index];

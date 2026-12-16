@@ -1,13 +1,14 @@
 <?php
 namespace MauticPlugin\GranamCzechVocativeBundle\Service;
 
-use Granam\CzechVocative\CzechName;
+use MauticPlugin\GranamCzechVocativeBundle\CzechVocative\CzechName;
 
 class NameFactory
 {
-    public const CZECH_NAME_SERVICE_ID = 'plugin.vocative.czech_name';
-
-    public static function createCzechName(): CzechName
+    /**
+     * @return CzechName
+     */
+    public static function createCzechName()
     {
         return new CzechName();
     }

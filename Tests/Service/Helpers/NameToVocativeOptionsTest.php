@@ -1,7 +1,4 @@
 <?php
-
-declare(strict_types=1);
-
 namespace MauticPlugin\GranamCzechVocativeBundle\Tests\Service\Helpers;
 
 use MauticPlugin\GranamCzechVocativeBundle\Service\Helpers\NameToVocativeOptions;

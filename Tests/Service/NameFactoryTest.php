@@ -1,10 +1,7 @@
 <?php
-
-declare(strict_types=1);
-
 namespace MauticPlugin\GranamCzechVocativeBundle\Tests\Service;
 
-use Granam\CzechVocative\CzechName;
+use MauticPlugin\GranamCzechVocativeBundle\CzechVocative\CzechName;
 use MauticPlugin\GranamCzechVocativeBundle\Service\NameFactory;
 use PHPUnit\Framework\TestCase;
 

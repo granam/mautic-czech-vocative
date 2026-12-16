@@ -1,7 +1,4 @@
 <?php
-
-declare(strict_types=1);
-
 namespace MauticPlugin\GranamCzechVocativeBundle\Tests;
 
 use Mockery\MockInterface;
@@ -15,10 +12,11 @@ class GranamTestWithMockery extends TestCase
     }
 
     /**
-     * @param string $className
-     * @return MockInterface
+     * @template MockedClass of object
+     * @param class-string<MockedClass> $className
+     * @return MockedClass&MockInterface
      */
-    protected function mockery(string $className): MockInterface
+    protected function mockery(string $className)
     {
         return \Mockery::mock($className);
     }

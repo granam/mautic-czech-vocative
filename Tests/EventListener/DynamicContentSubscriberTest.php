@@ -1,17 +1,15 @@
 <?php
-
-declare(strict_types=1);
-
 namespace MauticPlugin\GranamCzechVocativeBundle\Tests\EventListener;
 
 use Mautic\CoreBundle\Event\TokenReplacementEvent;
 use Mautic\DynamicContentBundle\DynamicContentEvents;
-use MauticPlugin\GranamCzechVocativeBundle\EventListener\VocativeDynamicContentSubscriber;
+use MauticPlugin\GranamCzechVocativeBundle\EventListener\DynamicContentSubscriber;
+use MauticPlugin\GranamCzechVocativeBundle\Service\NameFactory;
 use MauticPlugin\GranamCzechVocativeBundle\Service\NameToVocativeConverter;
 use MauticPlugin\GranamCzechVocativeBundle\Tests\GranamTestWithMockery;
 use Mockery\MockInterface;
 
-class VocativeDynamicContentSubscriberTest extends GranamTestWithMockery
+class DynamicContentSubscriberTest extends GranamTestWithMockery
 {
     /**
      * @test
@@ -20,17 +18,17 @@ class VocativeDynamicContentSubscriberTest extends GranamTestWithMockery
     {
         self::assertSame(
             [DynamicContentEvents::TOKEN_REPLACEMENT => ['onTokenReplacement', -10]],
-            VocativeDynamicContentSubscriber::getSubscribedEvents()
+            DynamicContentSubscriber::getSubscribedEvents()
         );
-        $reflectionClass = new \ReflectionClass(VocativeDynamicContentSubscriber::class);
+        $reflectionClass = new \ReflectionClass(DynamicContentSubscriber::class);
         self::assertTrue(
             $reflectionClass->hasMethod('onTokenReplacement'),
-            'Used callback method does not exists: ' . VocativeDynamicContentSubscriber::class . '::onTokenReplacement'
+            'Used callback method does not exists: ' . DynamicContentSubscriber::class . '::onTokenReplacement'
         );
         $onTokenReplacement = $reflectionClass->getMethod('onTokenReplacement');
         self::assertTrue(
             $onTokenReplacement->isPublic(),
-            'Used callback method is not public: ' . VocativeDynamicContentSubscriber::class . '::onTokenReplacement'
+            'Used callback method is not public: ' . DynamicContentSubscriber::class . '::onTokenReplacement'
         );
     }
 
@@ -44,7 +42,7 @@ class VocativeDynamicContentSubscriberTest extends GranamTestWithMockery
         $replacedToken = 'qux';
         $replacedContent = "foo $replacedToken baz";
         $converter = $this->createConverter($initialContent, [$tokenToReplace => $replacedToken]);
-        $dynamicContentSubscriber = new VocativeDynamicContentSubscriber($converter);
+        $dynamicContentSubscriber = new DynamicContentSubscriber($converter);
         $tokenReplacementEvent = $this->mockery(TokenReplacementEvent::class);
         $tokenReplacementEvent->shouldReceive('getContent')
             ->once()
@@ -56,14 +54,27 @@ class VocativeDynamicContentSubscriberTest extends GranamTestWithMockery
                 self::assertSame($replacedContent, $contentToSet, 'Expected different replaced content');
                 // this does not return anything, its just tests set value
             });
-        /** @var TokenReplacementEvent|MockInterface $tokenReplacementEvent */
+        /** @var TokenReplacementEvent $tokenReplacementEvent */
         $dynamicContentSubscriber->onTokenReplacement($tokenReplacementEvent);
+    }
+
+    /**
+     * @test
+     */
+    public function Empty_dynamic_content_is_left_as_it_is()
+    {
+        $subscriber = new DynamicContentSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
+        foreach ([null, ''] as $emptyContent) {
+            $event = new TokenReplacementEvent($emptyContent);
+            $subscriber->onTokenReplacement($event);
+            self::assertSame($emptyContent, $event->getContent());
+        }
     }
 
     /**
      * @param string $initialContent
      * @param array $tokensToReplace
-     * @return NameToVocativeConverter|MockInterface
+     * @return NameToVocativeConverter&MockInterface
      */
     private function createConverter(string $initialContent, array $tokensToReplace): NameToVocativeConverter
     {

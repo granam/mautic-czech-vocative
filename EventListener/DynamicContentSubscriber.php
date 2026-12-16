@@ -1,6 +1,13 @@
 <?php
 
-declare(strict_types=1);
+/*
+ * @copyright   2014 Mautic Contributors. All rights reserved
+ * @author      Mautic
+ *
+ * @link        http://mautic.org
+ *
+ * @license     GNU/GPLv3 http://www.gnu.org/licenses/gpl-3.0.html
+ */
 
 namespace MauticPlugin\GranamCzechVocativeBundle\EventListener;
 
@@ -12,10 +19,8 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 /**
  * Class DynamicContentSubscriber.
  */
-class VocativeDynamicContentSubscriber implements EventSubscriberInterface
+class DynamicContentSubscriber implements EventSubscriberInterface
 {
-
-    public const SERVICE_ID = 'plugin.vocative.dynamic.content.subscriber';
 
     /**
      * @var NameToVocativeConverter
@@ -43,9 +48,12 @@ class VocativeDynamicContentSubscriber implements EventSubscriberInterface
     public function onTokenReplacement(MauticEvents\TokenReplacementEvent $event)
     {
         $content = $event->getContent();
+        if ((string)$content === '') { // null in a dynamic content without any text
+            return;
+        }
         $tokenList = $this->nameToVocativeConverter->findAndReplace($content);
-        if (count($tokenList) > 0) {
-            $content = str_replace(array_keys($tokenList), array_values($tokenList), $content);
+        if (\count($tokenList) > 0) {
+            $content = \str_replace(\array_keys($tokenList), \array_values($tokenList), $content);
         }
         $event->setContent($content);
     }

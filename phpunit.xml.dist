@@ -1,20 +1,20 @@
-<?xml version="1.0"?>
-<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.3/phpunit.xsd"
-         bootstrap="./Tests/tests_bootstrap.php" convertErrorsToExceptions="true"
-         convertNoticesToExceptions="true" convertWarningsToExceptions="true" stopOnFailure="false"
-         processIsolation="false" backupGlobals="false" colors="true">
-    <coverage includeUncoveredFiles="true" processUncoveredFiles="false">
-        <include>
-            <directory>.</directory>
-        </include>
-        <exclude>
-            <directory>Tests</directory>
-        </exclude>
-    </coverage>
+<phpunit
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.6/phpunit.xsd"
+        bootstrap="./Tests/tests_bootstrap.php"
+        colors="true"
+        >
     <testsuites>
         <testsuite name="all">
             <directory>./Tests</directory>
         </testsuite>
     </testsuites>
+    <coverage>
+        <include>
+            <directory>./Config</directory>
+            <directory>./EventListener</directory>
+            <directory>./Service</directory>
+            <file>./GranamCzechVocativeBundle.php</file>
+        </include>
+    </coverage>
 </phpunit>

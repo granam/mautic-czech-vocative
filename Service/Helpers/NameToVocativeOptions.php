@@ -6,43 +6,43 @@ class NameToVocativeOptions
     /**
      * @var string|null
      */
-    private $maleAlias = null;
+    private $maleAlias;
     /**
      * @var string|null
      */
-    private $femaleAlias = null;
+    private $femaleAlias;
     /**
      * @var string|null
      */
-    private $emptyNameAlias = null;
+    private $emptyNameAlias;
 
     public static function createFromString(string $stringOptions): NameToVocativeOptions
     {
         $options = [];
-        $stringOptions = trim($stringOptions);
+        $stringOptions = \trim($stringOptions);
         if ($stringOptions !== '') {
-            $values = explode(',', $stringOptions);
-            if (array_key_exists(0, $values)) {
-                $firstOption = trim($values[0]);
+            $values = \explode(',', $stringOptions);
+            if (\array_key_exists(0, $values)) {
+                $firstOption = \trim($values[0]);
                 if ($firstOption !== '') {
                     $options['maleAlias'] = $firstOption;
                 }
             }
-            if (array_key_exists(1, $values)) {
-                $secondOption = trim($values[1]);
+            if (\array_key_exists(1, $values)) {
+                $secondOption = \trim($values[1]);
                 if ($secondOption !== '') {
                     $options['femaleAlias'] = $secondOption;
                 }
             }
-            if (array_key_exists(2, $values)) {
-                $thirdOption = trim($values[2]);
+            if (\array_key_exists(2, $values)) {
+                $thirdOption = \trim($values[2]);
                 if ($thirdOption !== '') {
                     $options['emptyNameAlias'] = $thirdOption;
                 }
             }
         }
 
-        return new static($options);
+        return new self($options);
     }
 
     /**
@@ -79,7 +79,7 @@ class NameToVocativeOptions
     /**
      * @return string|null
      */
-    public function getMaleAlias(): ?string
+    public function getMaleAlias()
     {
         return $this->maleAlias;
     }
@@ -95,7 +95,7 @@ class NameToVocativeOptions
     /**
      * @return string|null
      */
-    public function getFemaleAlias(): ?string
+    public function getFemaleAlias()
     {
         return $this->femaleAlias;
     }
@@ -111,7 +111,7 @@ class NameToVocativeOptions
     /**
      * @return null|string
      */
-    public function getEmptyNameAlias(): ?string
+    public function getEmptyNameAlias()
     {
         return $this->emptyNameAlias;
     }

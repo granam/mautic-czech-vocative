@@ -1,11 +1,8 @@
 <?php
-
-declare(strict_types=1);
-
 namespace MauticPlugin\GranamCzechVocativeBundle\Tests\Service;
 
-use Granam\CzechVocative\CzechName;
 use Mautic\EmailBundle\Event\EmailSendEvent;
+use MauticPlugin\GranamCzechVocativeBundle\CzechVocative\CzechName;
 use MauticPlugin\GranamCzechVocativeBundle\Service\NameToVocativeConverter;
 use MauticPlugin\GranamCzechVocativeBundle\Tests\GranamTestWithMockery;
 use Mockery\MockInterface;
@@ -22,10 +19,10 @@ class NameToVocativeConverterTest extends GranamTestWithMockery
     }
 
     /**
-     * @param string $expectedName
-     * @param string $vocative
+     * @param $expectedName
+     * @param $vocative
      * @param bool $isMale
-     * @return CzechName|MockInterface
+     * @return CzechName&MockInterface
      */
     private function createCzechName(string $expectedName, string $vocative, bool $isMale = true): CzechName
     {
@@ -241,7 +238,7 @@ class NameToVocativeConverterTest extends GranamTestWithMockery
     public function I_got_vocalized_content_in_complex_string()
     {
         $rawContent = <<<HTML
-<html lang="en">
+<html>
 <head>
 	<title></title>
 </head>
@@ -263,7 +260,7 @@ HTML;
         $tokens = $nameConverter->findAndReplace($rawContent);
         $event->addTokens($tokens);
         self::assertSame(<<<HTML
-<html lang="en">
+<html>
 <head>
 	<title></title>
 </head>
@@ -286,11 +283,11 @@ HTML
 
     /**
      * @param string $toVocative
-     * @return CzechName|\Mockery\MockInterface
+     * @return CzechName&MockInterface
      */
     private function createSimpleCzechName(string $toVocative = 'foo')
     {
-        /** @var CzechName|\Mockery\MockInterface $czechName */
+        /** @var CzechName&MockInterface $czechName */
         $czechName = $this->mockery(CzechName::class);
         $czechName->shouldReceive('isMale')
             ->andReturn(true);
