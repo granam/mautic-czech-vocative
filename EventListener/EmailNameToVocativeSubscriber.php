@@ -35,8 +35,12 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
      */
     public function onEmailGenerate(EmailSendEvent $event)
     {
-        // a transport sending a whole batch at once (Mandrill, SparkPost…) needs the same token names for every recipient
-        $tokens = $event->inTokenizationMode() ? [] : $event->getTokens();
+        if ($event->inTokenizationMode()) {
+            $this->replaceShortcodesByTokens($event);
+
+            return;
+        }
+        $tokens = $event->getTokens();
         // Mautic replaces tokens by names only in the content, not in the subject and the plain text
         $content = \str_ireplace(\array_keys($tokens), $tokens, $event->getSubject() . $event->getPlainText())
             . $event->getContent(true /* with tokens replaced (to get names) */);
@@ -47,4 +51,32 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
         }
     }
 
+    /**
+     * A transport sending a whole batch at once (Amazon SES, SparkPost…) takes one email for all its recipients and
+     * replaces the tokens in any order, so no token name may contain a contact's name or another token.
+     */
+    private function replaceShortcodesByTokens(EmailSendEvent $event): void
+    {
+        $subject = (string)$event->getSubject();
+        $content = (string)$event->getContent();
+        $plainText = (string)$event->getPlainText();
+        $tokens = $event->getTokens();
+        $tokenNames = [];
+        $vocatives = [];
+        foreach (\array_keys($this->nameToVocativeConverter->findAndReplace($subject . $plainText . $content)) as $shortcode) {
+            $withName = \str_ireplace(\array_keys($tokens), $tokens, $shortcode);
+            $tokenName = '{vocative=' . \md5($shortcode) . '}';
+            $tokenNames[$shortcode] = $tokenName;
+            $vocatives[$tokenName] = \strtr($withName, $this->nameToVocativeConverter->findAndReplace($withName));
+        }
+        if (\count($tokenNames) === 0) {
+            return;
+        }
+        $event->setSubject(\strtr($subject, $tokenNames));
+        $event->setContent(\strtr($content, $tokenNames));
+        if ($plainText !== '') { // otherwise Mautic has just generated it from the content
+            $event->setPlainText(\strtr($plainText, $tokenNames));
+        }
+        $event->addTokens($vocatives);
+    }
 }

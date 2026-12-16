@@ -31,7 +31,6 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
     {
         $leadEmailEventPriorities = $this->getLeadEmailEventsPriorities();
         foreach (EmailNameToVocativeSubscriber::getSubscribedEvents() as $eventName => $reaction) {
-            self::assertTrue(\is_array($reaction));
             $priority = $this->filterPriorityValue($reaction);
             self::assertArrayHasKey($eventName, $leadEmailEventPriorities);
             self::assertLessThan($leadEmailEventPriorities[$eventName], $priority);
@@ -46,7 +45,6 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
     {
         $subscribedEvents = EmailSubscriber::getSubscribedEvents();
         $lookedForEvents = [EmailEvents::EMAIL_ON_SEND, EmailEvents::EMAIL_ON_DISPLAY];
-        self::assertNotEmpty($lookedForEvents);
         $watchedEvents = \array_filter(
             $subscribedEvents,
             function ($value) use ($subscribedEvents, $lookedForEvents) {
@@ -70,7 +68,6 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
         $wrappedPriority = \array_filter($reaction, function ($value) {
             return \is_numeric($value);
         });
-        self::assertTrue(\is_array($wrappedPriority));
 
         return current($wrappedPriority);
     }
@@ -83,7 +80,7 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
         $subscriber = new EmailNameToVocativeSubscriber($this->createNameToVocativeConverter($toVocalize = 'foo [bar|vocative] baz', ['bar' => 'qux']));
         $emailSendEvent = $this->createEmailSentEvent($toVocalize, ['bar' => 'qux']);
         $subscriber->onEmailGenerate($emailSendEvent);
-        self::assertTrue(true);
+        $this->addToAssertionCount(\Mockery::getContainer()->mockery_getExpectationCount());
     }
 
     /**
@@ -108,27 +105,92 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
 
     /**
      * @test
+     * @dataProvider provideBatchReplacement
      */
-    public function Subject_token_is_the_same_for_every_recipient_of_a_batch()
+    public function Every_recipient_of_a_batch_gets_own_name(callable $replaceLikeTransport)
     {
         $subscriber = new EmailNameToVocativeSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
-        $tokenNames = [];
-        foreach (['Karel', 'Jana'] as $name) {
-            $arguments = [
-                'subject' => 'Ahoj [{contactfield=firstname}|vocative]!',
-                'content' => 'no name here',
-                'tokens' => ['{contactfield=firstname}' => $name],
-            ];
-            $event = new class(null, $arguments) extends EmailSendEvent {
-                public function inTokenizationMode()
-                {
-                    return true;
-                }
-            };
+        $original = [
+            'subject' => 'Ahoj [{contactfield=firstname}|vocative]!',
+            'content' => '<p>Milý [{contactfield=firstname}|vocative], alias [{contactfield=firstname}|vocative(sirius,andromeda)],'
+                . ' pevné [Cassandra|vocative], běžné {contactfield=firstname}</p>',
+            'plainText' => 'Milý [ {contactfield=firstname} | vocative ]',
+        ];
+        $templates = [];
+        $tokensByRecipient = [];
+        foreach (['Karel', 'Jana', ''] as $name) {
+            // Mautic gives every recipient the original email again, see MailHelper::dispatchSendEvent()
+            $event = $this->createBatchEvent($original + ['tokens' => ['{contactfield=firstname}' => $name]]);
             $subscriber->onEmailGenerate($event);
-            $tokenNames[] = \array_keys($event->getTokens());
+            $templates[] = [$event->getSubject(), $event->getContent(), $event->getPlainText()];
+            $tokensByRecipient[] = $event->getTokens();
         }
-        self::assertSame($tokenNames[0], $tokenNames[1]);
+
+        self::assertSame([$templates[0], $templates[0], $templates[0]], $templates, 'One email is sent to the whole batch');
+        self::assertSame(
+            [
+                [
+                    'Ahoj Karle!',
+                    '<p>Milý Karle, alias Sirie, pevné Cassandro, běžné Karel</p>',
+                    'Milý Karle',
+                ],
+                [
+                    'Ahoj Jano!',
+                    '<p>Milý Jano, alias Andromedo, pevné Cassandro, běžné Jana</p>',
+                    'Milý Jano',
+                ],
+                [
+                    'Ahoj !',
+                    '<p>Milý , alias , pevné Cassandro, běžné </p>',
+                    'Milý ',
+                ],
+            ],
+            \array_map(
+                function (array $tokens) use ($replaceLikeTransport, $templates, $tokensByRecipient): array {
+                    return $replaceLikeTransport($templates[0], $tokens, $tokensByRecipient[0]);
+                },
+                $tokensByRecipient
+            )
+        );
+    }
+
+    public static function provideBatchReplacement(): array
+    {
+        return [
+            'tokens in their order (Mautic itself)' => [
+                function (array $template, array $tokens): array {
+                    return \str_ireplace(\array_keys($tokens), $tokens, $template);
+                },
+            ],
+            'sorted tokens (Amazon SES)' => [
+                function (array $template, array $tokens): array {
+                    \ksort($tokens);
+
+                    return \str_ireplace(\array_keys($tokens), $tokens, $template);
+                },
+            ],
+            'variables named by the tokens of the first recipient (SparkPost, Mailjet)' => [
+                function (array $template, array $tokens, array $firstRecipientTokens): array {
+                    $toVariable = function (string $token): string {
+                        return '{{{ ' . \strtoupper(\preg_replace('/[^a-z0-9]+/i', '', $token)) . ' }}}';
+                    };
+                    $templateTokens = \array_keys($firstRecipientTokens);
+                    $template = \str_ireplace($templateTokens, \array_map($toVariable, $templateTokens), $template);
+
+                    return \str_replace(\array_map($toVariable, \array_keys($tokens)), $tokens, $template);
+                },
+            ],
+        ];
+    }
+
+    private function createBatchEvent(array $arguments): EmailSendEvent
+    {
+        return new class(null, $arguments) extends EmailSendEvent {
+            public function inTokenizationMode(): bool
+            {
+                return true;
+            }
+        };
     }
 
     /**
