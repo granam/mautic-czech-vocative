@@ -23,6 +23,7 @@ for unwanted formatting
 - also foreign and non-human names are converted to Czech form `[Cassandra|vocative]` = `Cassandro`, `[android|vocative]` = `Androide`
 - you can use it even in the subject of your email
 - it works also with mail services which take a whole batch of emails at once, such as Amazon SES, SparkPost or Mailjet
+- do not use it in the address of a link if Mautic tracks clicks, the link would lead to an address without the name
 - **always test your email before sending it to real people**
 
 ### Aliases
