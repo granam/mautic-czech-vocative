@@ -21,7 +21,7 @@
   "require": {
     "php": ">=8.1",
     "ext-mbstring": "*",
-    "mautic/core-lib": "^5.0 || ^6.0 || ^7.0"
+    "mautic/core-lib": "^5.2 || ^6.0 || ^7.0"
   },
   "conflict": {
     "granam/mautic-vocative-bundle": "*"
