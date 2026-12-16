@@ -90,7 +90,7 @@ class NameToVocativeConverter
             ],
             ')'
         ];
-        $regexp = '~' . RecursiveImplode::implode($regexpParts) . '~u'; // u = UTF-8
+        $regexp = '~' . RecursiveImplode::implode($regexpParts) . '~iu'; // i = Mautic writes headings in a generated plain text in upper case, u = UTF-8
         $tokens = [];
         if (preg_match_all($regexp, $value, $matches) > 0) {
             foreach ($matches['toReplace'] as $index => $toReplace) {

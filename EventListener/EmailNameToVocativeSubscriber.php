@@ -62,13 +62,18 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
         $plainText = (string)$event->getPlainText();
         $tokens = $event->getTokens();
         $tokenNames = [];
-        $vocatives = [];
-        foreach (\array_keys($this->nameToVocativeConverter->findAndReplace($subject . $plainText . $content)) as $shortcode) {
-            $withName = \str_ireplace(\array_keys($tokens), $tokens, $shortcode);
-            $tokenName = '{vocative=' . \md5($shortcode) . '}';
-            $tokenNames[$shortcode] = $tokenName;
-            $vocatives[$tokenName] = \strtr($withName, $this->nameToVocativeConverter->findAndReplace($withName));
+        $newTokens = [];
+        foreach ($tokens as $tokenName => $value) { // {subject} holds the original subject, for example
+            $vocatives = $this->getVocatives((string)$value, $tokens);
+            if (\count($vocatives) > 0) {
+                $newTokens[$tokenName] = \strtr($value, $vocatives);
+            }
         }
+        foreach ($this->getVocatives($subject . $plainText . $content, $tokens) as $shortcode => $vocative) {
+            $tokenNames[$shortcode] = '{vocative=' . \md5($shortcode) . '}';
+            $newTokens[$tokenNames[$shortcode]] = $vocative;
+        }
+        $event->addTokens($newTokens);
         if (\count($tokenNames) === 0) {
             return;
         }
@@ -77,6 +82,20 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
         if ($plainText !== '') { // otherwise Mautic has just generated it from the content
             $event->setPlainText(\strtr($plainText, $tokenNames));
         }
-        $event->addTokens($vocatives);
+    }
+
+    /**
+     * @param array<string, mixed> $tokens
+     * @return array<string, string> vocatives by their shortcodes, which are kept as they are in the text
+     */
+    private function getVocatives(string $text, array $tokens): array
+    {
+        $vocatives = [];
+        foreach (\array_keys($this->nameToVocativeConverter->findAndReplace($text)) as $shortcode) {
+            $withName = \str_ireplace(\array_keys($tokens), $tokens, $shortcode);
+            $vocatives[$shortcode] = \strtr($withName, $this->nameToVocativeConverter->findAndReplace($withName));
+        }
+
+        return $vocatives;
     }
 }

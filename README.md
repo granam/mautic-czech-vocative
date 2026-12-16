@@ -55,17 +55,18 @@ The plugin contains the [Czech vocative library](https://github.com/granam/czech
 If you installed Mautic by `mautic/recommended-project` or use its official Docker image, the directory `plugins`
 mentioned here is inside `docroot`.
 
-## Upgrade from plugin 4
-Follow the install steps. If you use the zip, delete the old `plugins/GranamCzechVocativeBundle` directory first.
-Your emails need no change.
-
 ## Upgrade from Mautic 4
-Plugin 4 stops Mautic 5 and newer with an error. Remove it before you upgrade Mautic, then follow the install steps:
-- installed by Composer: `composer remove granam/mautic-czech-vocative-bundle`, or
-`composer remove granam/mautic-vocative-bundle` if you have plugin 3.0
-- installed from the zip: delete `plugins/GranamCzechVocativeBundle`, or `plugins/GranamVocativeBundle`
+Plugin 4 stops Mautic 5 and newer with an error, plugin 5 does nothing in Mautic 4. So change the plugin together with Mautic:
+1. Stop sending emails and the cron jobs of your Mautic. Without the plugin people would get the shortcode as it is.
+2. Remove the old plugin:
+    - installed by Composer: `composer remove granam/mautic-czech-vocative-bundle`, or
+    `composer remove granam/mautic-vocative-bundle` if you have plugin 3.0
+    - installed from the zip: delete `plugins/GranamCzechVocativeBundle`, or `plugins/GranamVocativeBundle`
+3. Clear the cache right after that by `php bin/console cache:clear`.
+4. Upgrade Mautic.
+5. Follow the install steps, then turn the sending on again. Your emails need no change.
 
-Do not send emails with the shortcode until the new plugin is installed. Your emails need no change.
+If you already have plugin 4 in Mautic 5 or newer, do only steps 2 and 5.
 
 ## Uninstall
 1. Remove the `[…|vocative]` shortcodes from your emails and Dynamic Web Content, otherwise people will see them as they are.

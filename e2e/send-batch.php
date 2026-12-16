@@ -16,7 +16,7 @@ $shortcode = '[{contactfield=firstname}|vocative]';
 $email = request('POST', "$mautic/api/emails/new", [
     'name' => 'Vocative batch',
     'subject' => "Ahoj $shortcode!",
-    'customHtml' => "<html><body><p>Milý $shortcode, běžné {contactfield=firstname}, pevné [Cassandra|vocative].</p></body></html>",
+    'customHtml' => "<html><body><p>Milý $shortcode, běžné {contactfield=firstname}, pevné [Cassandra|vocative].</p><p>Předmět: {subject}</p></body></html>",
     'plainText' => "Text pro $shortcode.",
     'emailType' => 'list',
     'lists' => [$segment['id']],
@@ -38,6 +38,7 @@ foreach ($expectedGreetings as $name => $vocative) {
     check("batch for $name, subject", $message['Subject'], "Ahoj $vocative!");
     $html = html_entity_decode($message['HTML'], ENT_QUOTES, 'UTF-8');
     check("batch for $name, body", $html, "Milý $vocative, běžné $name, pevné Cassandro.");
+    check("batch for $name, subject repeated in the body", $html, "Předmět: Ahoj $vocative!");
     check("batch for $name, plain text", $message['Text'], "Text pro $vocative.");
 }
 
