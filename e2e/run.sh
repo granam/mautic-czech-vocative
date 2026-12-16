@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs a fresh throwaway Mautic with the plugin mounted, runs the smoke test and sends a real email.
+# Installs a fresh throwaway Mautic with the plugin mounted, runs the smoke test and sends real emails.
 # Usage: e2e/run.sh <plugin directory> <bundle directory name>, Mautic image in MAUTIC_IMAGE.
 set -o errexit -o nounset -o pipefail
 e2e_dir="$(cd "$(dirname "$0")" && pwd)"
@@ -30,4 +30,7 @@ done
 status=0
 "${in_mautic[@]}" php /e2e/smoke.php || status=1
 "${in_mautic[@]}" php /e2e/send.php || status=1
+"${in_mautic[@]}" touch /tmp/e2e-batch
+"${in_mautic[@]}" php bin/console cache:clear --env=prod > /dev/null
+"${in_mautic[@]}" php /e2e/send-batch.php || status=1
 exit "$status"

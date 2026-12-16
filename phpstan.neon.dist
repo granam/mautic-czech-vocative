@@ -12,6 +12,8 @@ parameters:
     ignoreErrors:
         # Mautic documents EmailSendEvent::getContent() and getPlainText() as arrays, they return strings.
         -
-            message: '#^Binary operation "\." between .+ and array results in an error\.$#'
-            path: EventListener/EmailNameToVocativeSubscriber.php
+            message: '#^(Binary operation "\." between .+ and array results in an error|Cannot cast array to string)\.$#'
+            paths:
+                - EventListener/EmailNameToVocativeSubscriber.php
+                - Tests/EventListener/EmailNameToVocativeSubscriberTest.php
             reportUnmatched: false
