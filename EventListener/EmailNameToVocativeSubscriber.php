@@ -25,9 +25,34 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            EmailEvents::EMAIL_ON_SEND => ['onEmailGenerate', -999 /* lowest priority */],
+            EmailEvents::EMAIL_ON_SEND => [
+                ['insertSharedTokens', 999 /* before Mautic looks for contact fields in the email */],
+                ['onEmailGenerate', -999 /* lowest priority */],
+            ],
             EmailEvents::EMAIL_ON_DISPLAY => ['onEmailGenerate', -999 /* lowest priority */],
         ];
+    }
+
+    /**
+     * Tokens given by the sender, by Mautic's API for example, are the same for a whole batch. Those with a shortcode
+     * become a part of the email, so the shortcode gets the name of each recipient as any other.
+     */
+    public function insertSharedTokens(EmailSendEvent $event): void
+    {
+        if (!$event->inTokenizationMode()) {
+            return;
+        }
+        $sharedTokens = \array_filter(
+            \array_diff_key($event->getTokens(), $event->getTokens(false)),
+            function ($value): bool {
+                return \count($this->nameToVocativeConverter->findAndReplace((string)$value)) > 0;
+            }
+        );
+        if (\count($sharedTokens) > 0) {
+            $this->changeTexts($event, function (string $text) use ($sharedTokens): string {
+                return \str_ireplace(\array_keys($sharedTokens), $sharedTokens, $text);
+            });
+        }
     }
 
     /**
@@ -60,42 +85,35 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
     private function replaceShortcodesByTokens(EmailSendEvent $event): void
     {
         $tokens = $event->getTokens();
-        $texts = [(string)$event->getSubject(), (string)$event->getContent(), (string)$event->getPlainText()];
         $newTokens = [];
+        foreach ($event->getTokens(false) as $tokenName => $value) { // {subject} holds the original subject, for example
+            $vocatives = $this->getVocatives((string)$value, $tokens);
+            if (\count($vocatives) > 0) {
+                $newTokens[$tokenName] = \strtr($value, $vocatives);
+            }
+        }
         $shortcodeTokens = [];
-        foreach ($this->getVocatives(\implode($texts), $tokens) as $shortcode => $vocative) {
+        $email = $event->getSubject() . $event->getContent() . $event->getPlainText();
+        foreach ($this->getVocatives($email, $tokens) as $shortcode => $vocative) {
             $shortcodeTokens[$shortcode] = '{vocative=' . \md5($shortcode) . '}';
             $newTokens[$shortcodeTokens[$shortcode]] = $vocative;
         }
-        foreach ($texts as $index => $text) {
-            $texts[$index] = \strtr($text, $shortcodeTokens);
-        }
-
-        $recipientTokens = $event->getTokens(false);
-        foreach ($tokens as $tokenName => $value) { // {subject} holds the original subject, for example
-            $vocatives = $this->getVocatives((string)$value, $tokens);
-            if (\count($vocatives) === 0) {
-                continue;
-            }
-            $newName = $tokenName;
-            if (!\array_key_exists($tokenName, $recipientTokens)) {
-                // Mautic keeps a global token for the next recipient, who would get the name of this one
-                $newName = '{vocative=' . \md5($tokenName) . '}';
-                $texts = \str_ireplace($tokenName, $newName, $texts);
-                // the new token is the last one, nobody would replace other tokens in its value
-                $vocatives += $tokens;
-            }
-            $newTokens[$newName] = \strtr($value, $vocatives);
-        }
-        if (\count($newTokens) === 0) {
-            return;
-        }
-        $event->setSubject($texts[0]);
-        $event->setContent($texts[1]);
-        if ($texts[2] !== '') { // otherwise Mautic has just generated it from the content
-            $event->setPlainText($texts[2]);
+        if (\count($shortcodeTokens) > 0) {
+            $this->changeTexts($event, function (string $text) use ($shortcodeTokens): string {
+                return \strtr($text, $shortcodeTokens);
+            });
         }
         $event->addTokens($newTokens);
+    }
+
+    private function changeTexts(EmailSendEvent $event, callable $change): void
+    {
+        $plainText = (string)$event->getPlainText();
+        $event->setSubject($change((string)$event->getSubject()));
+        $event->setContent($change((string)$event->getContent()));
+        if ($plainText !== '') { // otherwise Mautic has just generated it from the content
+            $event->setPlainText($change($plainText));
+        }
     }
 
     /**

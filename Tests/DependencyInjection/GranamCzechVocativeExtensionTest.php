@@ -35,8 +35,13 @@ class GranamCzechVocativeExtensionTest extends TestCase
 
         $dispatcher = $container->get('event_dispatcher');
         self::assertInstanceOf(EventDispatcher::class, $dispatcher);
-        foreach ([EmailEvents::EMAIL_ON_SEND, EmailEvents::EMAIL_ON_DISPLAY, DynamicContentEvents::TOKEN_REPLACEMENT] as $eventName) {
-            self::assertCount(1, $dispatcher->getListeners($eventName), $eventName);
+        $listenerCounts = [
+            EmailEvents::EMAIL_ON_SEND => 2,
+            EmailEvents::EMAIL_ON_DISPLAY => 1,
+            DynamicContentEvents::TOKEN_REPLACEMENT => 1,
+        ];
+        foreach ($listenerCounts as $eventName => $listenerCount) {
+            self::assertCount($listenerCount, $dispatcher->getListeners($eventName), $eventName);
         }
 
         $dynamicContent = new TokenReplacementEvent('Ahoj [Karel|vocative]!');

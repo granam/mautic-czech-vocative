@@ -4,6 +4,7 @@ namespace MauticPlugin\GranamCzechVocativeBundle\Tests\EventListener;
 use Mautic\EmailBundle\EmailEvents;
 use Mautic\EmailBundle\Event\EmailSendEvent;
 use Mautic\LeadBundle\EventListener\EmailSubscriber;
+use Mautic\LeadBundle\Helper\TokenHelper;
 use MauticPlugin\GranamCzechVocativeBundle\EventListener\EmailNameToVocativeSubscriber;
 use MauticPlugin\GranamCzechVocativeBundle\Service\NameFactory;
 use MauticPlugin\GranamCzechVocativeBundle\Service\NameToVocativeConverter;
@@ -31,7 +32,8 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
     {
         $leadEmailEventPriorities = $this->getLeadEmailEventsPriorities();
         foreach (EmailNameToVocativeSubscriber::getSubscribedEvents() as $eventName => $reaction) {
-            $priority = $this->filterPriorityValue($reaction);
+            $lastListener = \end($reaction);
+            $priority = $this->filterPriorityValue(\is_array($lastListener) ? $lastListener : $reaction);
             self::assertArrayHasKey($eventName, $leadEmailEventPriorities);
             self::assertLessThan($leadEmailEventPriorities[$eventName], $priority);
         }
@@ -237,10 +239,10 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
     /**
      * @test
      */
-    public function Batch_recipient_gets_vocative_from_shared_token_without_changing_it_for_the_next_one()
+    public function Batch_recipient_gets_vocative_from_token_given_by_the_sender()
     {
         $subscriber = new EmailNameToVocativeSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
-        $arguments = ['content' => '{greeting}', 'plainText' => '{GREETING}', 'tokens' => ['{contactfield=firstname}' => 'Karel']];
+        $arguments = ['subject' => 'Novinky', 'content' => '<p>{greeting}</p>', 'plainText' => '{GREETING}'];
         $event = new class(null, $arguments) extends EmailSendEvent {
             public function inTokenizationMode(): bool
             {
@@ -249,20 +251,24 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
 
             public function getTokens($includeGlobal = true): array
             {
-                $globalTokens = $includeGlobal ? ['{greeting}' => 'Ahoj [{contactfield=firstname}|vocative] {contactfield=firstname}'] : [];
+                $greeting = 'Ahoj [{contactfield=firstname}|vocative], {contactfield=firstname}: {subject} {signature}';
+                $sharedTokens = $includeGlobal ? ['{greeting}' => $greeting, '{unused}' => 'x'] : [];
 
-                return \array_merge($globalTokens, parent::getTokens($includeGlobal));
+                return \array_merge($sharedTokens, parent::getTokens($includeGlobal));
             }
         };
 
+        $subscriber->insertSharedTokens($event);
+        // Mautic looks for contact fields only in the email itself, not in the tokens
+        $event->addTokens(TokenHelper::findLeadTokens($event->getContent(), ['firstname' => 'Karel']));
+        $event->addTokens(['{subject}' => $event->getSubject(), '{signature}' => 'default one']);
         $subscriber->onEmailGenerate($event);
 
-        $tokens = $event->getTokens();
+        $tokens = ['{signature}' => 'Majitel'] + $event->getTokens(); // Mautic changes the signature as the last step
         self::assertSame(
-            ['Ahoj Karle Karel', 'Ahoj Karle Karel'],
+            ['<p>Ahoj Karle, Karel: Novinky Majitel</p>', 'Ahoj Karle, Karel: Novinky Majitel'],
             \str_ireplace(\array_keys($tokens), $tokens, [$event->getContent(), $event->getPlainText()])
         );
-        self::assertArrayNotHasKey('{greeting}', $event->getTokens(false));
     }
 
     public static function provideBatchReplacement(): array

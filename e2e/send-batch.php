@@ -7,6 +7,7 @@ require __DIR__ . '/functions.php';
 $expectedGreetings = ['Karel' => 'Karle', 'Jana' => 'Jano'];
 $segment = request('POST', "$mautic/api/segments/new", ['name' => 'Vocative batch', 'isPublished' => true])['list'];
 $recipients = [];
+$contact = [];
 foreach ($expectedGreetings as $name => $vocative) {
     $recipients[$name] = strtolower($name) . '.batch.' . time() . '@example.com';
     $contact = request('POST', "$mautic/api/contacts/new", ['firstname' => $name, 'email' => $recipients[$name]])['contact'];
@@ -41,5 +42,22 @@ foreach ($expectedGreetings as $name => $vocative) {
     check("batch for $name, subject repeated in the body", $html, "Předmět: Ahoj $vocative!");
     check("batch for $name, plain text", $message['Text'], "Text pro $vocative.");
 }
+
+// A token given by the sender: the contact's name is used only inside the token, not in the email itself.
+$email = request('POST', "$mautic/api/emails/new", [
+    'name' => 'Vocative sender token',
+    'subject' => 'Token od odesílatele',
+    'customHtml' => '<html><body><p>{pozdrav}</p></body></html>',
+    'emailType' => 'template',
+    'isPublished' => true,
+])['email'];
+request('POST', "$mautic/api/emails/{$email['id']}/contact/{$contact['id']}/send", [
+    'tokens' => ['{pozdrav}' => 'Ahoj [{contactfield=firstname}|vocative], {contactfield=firstname}: {subject}'],
+]);
+$found = request('GET', "$mailpit/api/v1/search?query=" . urlencode("to:{$contact['fields']['all']['email']} subject:odesílatele"), null, false);
+$html = count($found['messages']) === 1
+    ? request('GET', "$mailpit/api/v1/message/{$found['messages'][0]['ID']}", null, false)['HTML']
+    : 'the email did not arrive';
+check('sender token', html_entity_decode($html, ENT_QUOTES, 'UTF-8'), 'Ahoj Jano, Jana: Token od odesílatele');
 
 exit($failed ? 1 : 0);
