@@ -2,7 +2,7 @@
   "name": "granam/mautic-czech-vocative-bundle",
   "license": "MIT",
   "type": "mautic-plugin",
-  "description": "Mautic 4 plugin converting a first name to its Czech vocative, e.g. in an email salutation",
+  "description": "Mautic 5, 6 and 7 plugin converting a first name to its Czech vocative, e.g. in an email salutation",
   "keywords": [
     "mautic",
     "plugin",
@@ -19,22 +19,30 @@
     }
   },
   "require": {
-    "php": ">=7.4",
+    "php": ">=8.1",
     "ext-mbstring": "*",
-    "mautic/core-lib": "^3.2 || ^4.0"
+    "mautic/core-lib": "^5.0 || ^6.0 || ^7.0"
   },
   "conflict": {
     "granam/mautic-vocative-bundle": "*"
   },
   "require-dev": {
     "granam/czech-vocative": "2.2.1",
-    "mockery/mockery": "^1.4",
-    "phpunit/phpunit": "^9.5"
+    "mockery/mockery": "^1.6",
+    "phpunit/phpunit": "^9.6"
   },
   "repositories": [
     {
       "type": "git",
       "url": "https://github.com/mautic/FOSOAuthServerBundle.git"
+    },
+    {
+      "type": "git",
+      "url": "https://github.com/mautic/SpBundle.git"
+    },
+    {
+      "type": "git",
+      "url": "https://github.com/mautic/SymfonyBridgeBundle.git"
     }
   ],
   "minimum-stability": "dev",

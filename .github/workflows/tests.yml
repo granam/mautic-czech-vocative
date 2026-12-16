@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [test-all, phpstan-all, library-check, e2e, e2e-4.0]
+        target: [test-all, phpstan-all, library-check, e2e-all, e2e-composer]
     steps:
       - uses: actions/checkout@v7
       - run: make ${{ matrix.target }}

@@ -1,9 +1,9 @@
 # Throwaway Mautic with the plugin mounted, for `make e2e`; no host ports, the test talks to it inside the network.
-name: vocative-e2e-${MAUTIC_TAG:-v4-apache}
+name: vocative-e2e-${MAUTIC_TAG:-5-2-12-apache}
 
 services:
   db:
-    image: mysql:5.7
+    image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: mautic
       MYSQL_DATABASE: mautic
@@ -16,15 +16,17 @@ services:
     image: axllent/mailpit:latest
 
   mautic:
-    image: ${MAUTIC_IMAGE:-mautic/mautic:v4-apache}
+    image: ${MAUTIC_IMAGE:-mautic/mautic:5.2.12-apache}
     depends_on:
       db:
         condition: service_healthy
     environment:
       MAUTIC_DB_HOST: db
+      MAUTIC_DB_USER: root
       MAUTIC_DB_PASSWORD: mautic
-      MAUTIC_RUN_CRON_JOBS: "false"
+      MAUTIC_DB_DATABASE: mautic
     volumes:
       - ./php.ini:/usr/local/etc/php/conf.d/zz-e2e.ini:ro
-      - ${PLUGIN_SOURCE:?path of the plugin directory to install}:/var/www/html/plugins/${PLUGIN_DIR:?bundle directory name}:ro
+      - ${PLUGIN_SOURCE:?path of the plugin directory to install}:/plugin:ro
+      - ./BatchMailBundle:/var/www/html/docroot/plugins/BatchMailBundle:ro
       - ./:/e2e:ro

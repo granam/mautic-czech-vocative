@@ -13,10 +13,8 @@ $parameters = [
     'site_url'              => 'http://mautic',
     'mailer_from_name'      => 'Vocative E2E',
     'mailer_from_email'     => 'e2e@example.com',
-    'mailer_transport'      => 'smtp',
-    'mailer_host'           => 'mailpit',
-    'mailer_port'           => 1025,
-    'mailer_spool_type'     => 'memory',
+    // the second part of the test sends through the batch transport of BatchMailBundle
+    'mailer_dsn'            => is_file('/tmp/e2e-batch') ? 'batch://mailpit:1025' : 'smtp://mailpit:1025',
     'api_enabled'           => true,
     'api_enable_basic_auth' => true,
 ];

@@ -1,6 +1,6 @@
-# One test cell = one Mautic version on one PHP version, e.g. `make test MAUTIC=4.4.13 PHP=8.0`.
-MAUTIC ?= 4.0.2
-PHP ?= 7.4
+# One test cell = one Mautic version on one PHP version, e.g. `make test MAUTIC=7.3.0 PHP=8.5`.
+MAUTIC ?= 5.2.0
+PHP ?= 8.1
 CELL_DIR = var/mautic-$(MAUTIC)-php-$(PHP)
 DOCKER_RUN = docker run --rm --user $(shell id -u):$(shell id -g) --volume "$(CURDIR)":/app --workdir /app \
 	--env COMPOSER_VENDOR_DIR=$(CELL_DIR)/vendor
@@ -10,7 +10,7 @@ COMPOSER_RUN = $(DOCKER_RUN) --env COMPOSER_HOME=/app/$(CELL_DIR)/composer-home 
 	--env COMPOSER_CACHE_DIR=/app/var/composer-cache --env COMPOSER=$(CELL_DIR)/composer.json \
 	--env COMPOSER_ROOT_VERSION=$(VERSION) composer:2
 
-.PHONY: help ci install test test-all phpstan phpstan-all library library-check zip e2e e2e-4.0 shell
+.PHONY: help ci install test test-all phpstan phpstan-all library library-check zip e2e e2e-all e2e-composer shell
 
 help:
 	@echo "make ci                                   all checks on the lowest and highest supported versions"
@@ -19,7 +19,8 @@ help:
 	@echo "make library                              refresh the bundled copy of granam/czech-vocative"
 	@echo "make zip                                  $(BUILD_DIR)/$(BUNDLE)-$(VERSION).zip from the working tree"
 	@echo "make e2e [MAUTIC_IMAGE=…]                 real Mautic in Docker with the unpacked zip: a real email vocalized"
-	@echo "make e2e-4.0                              the same on Mautic 4.0.2, which has no official image"
+	@echo "make e2e-all                              the same on Mautic 5.2, 6 and 7"
+	@echo "make e2e-composer                         the same with the plugin installed and removed by Composer"
 
 # Each cell gets its own composer.json copy, so its lock file pins exactly that Mautic.
 $(CELL_DIR)/composer.json: composer.json
@@ -36,17 +37,17 @@ install: $(CELL_DIR)/composer.json
 test: install
 	$(DOCKER_RUN) php:$(PHP)-cli php $(CELL_DIR)/vendor/bin/phpunit
 
-# PHPStan 1.12 is the last one able to check for PHP 7.4; it runs on a current PHP and only reads the cell's code.
+# PHPStan runs on a current PHP and only reads the cell's code.
 TOOLS_DIR = var/tools
 $(TOOLS_DIR)/vendor/phpstan/phpstan-mockery:
 	mkdir -p $(TOOLS_DIR)
 	$(DOCKER_RUN) --env COMPOSER_HOME=/tmp/composer-home --env COMPOSER_CACHE_DIR=/app/var/composer-cache \
 		--env COMPOSER_VENDOR_DIR=vendor composer:2 \
-		composer --working-dir=$(TOOLS_DIR) require --quiet --no-interaction phpstan/phpstan:^1.12 phpstan/phpstan-mockery:^1.1
+		composer --working-dir=$(TOOLS_DIR) require --quiet --no-interaction phpstan/phpstan:^2.1 phpstan/phpstan-mockery:^2.0
 
 phpstan: install $(TOOLS_DIR)/vendor/phpstan/phpstan-mockery
-	$(DOCKER_RUN) php:8.3-cli php -d memory_limit=1G $(TOOLS_DIR)/vendor/bin/phpstan analyse --no-progress \
-		--autoload-file=$(CELL_DIR)/vendor/autoload.php
+	$(DOCKER_RUN) php:8.5-cli php -d memory_limit=1G $(TOOLS_DIR)/vendor/bin/phpstan analyse --no-progress \
+		--autoload-file=bin/phpstan-autoload.php
 
 # The bundled copy is committed, so a plain copy or a Composer install of the repository works as it is.
 library: install
@@ -55,35 +56,43 @@ library: install
 BUNDLE = GranamCzechVocativeBundle
 VERSION = $(shell sed -n "s/^ *'version' => '\(.*\)',$$/\1/p" Config/config.php)
 BUILD_DIR = var/build
-LOWEST_PHP = 7.4
+LOWEST_PHP = 8.1
 zip:
 	bin/package.sh $(BUILD_DIR) $(VERSION)
 	$(DOCKER_RUN) php:$(LOWEST_PHP)-cli sh -c \
 		'find $(BUILD_DIR)/$(BUNDLE) -name "*.php" -print0 | xargs -0 -n 1 php -d display_errors=stderr -l > /dev/null'
 
-MAUTIC_IMAGE ?= mautic/mautic:v4-apache
+MAUTIC_IMAGE ?= mautic/mautic:5.2.12-apache
 e2e: zip
-	MAUTIC_IMAGE=$(MAUTIC_IMAGE) e2e/run.sh $(BUILD_DIR)/$(BUNDLE) $(BUNDLE)
+	MAUTIC_IMAGE=$(MAUTIC_IMAGE) INSTALL=$(INSTALL) e2e/run.sh $(BUILD_DIR)/$(BUNDLE) $(BUNDLE)
 
-e2e-4.0:
-	docker build --quiet --tag vocative-e2e-mautic:4.0.2 --build-arg MAUTIC_VERSION=4.0.2 \
-		--build-arg MAUTIC_SHA256=992369bc84d3f22f7bb4d99d7fe3eb4f4a515fae431fe60e00253402f4ff32c2 e2e
-	$(MAKE) --no-print-directory e2e MAUTIC_IMAGE=vocative-e2e-mautic:4.0.2
+e2e-all:
+	$(MAKE) --no-print-directory e2e MAUTIC_IMAGE=mautic/mautic:5.2.0-apache
+	$(MAKE) --no-print-directory e2e MAUTIC_IMAGE=mautic/mautic:6.0.10-apache
+	$(MAKE) --no-print-directory e2e MAUTIC_IMAGE=mautic/mautic:7.2.4-apache
+
+e2e-composer:
+	$(MAKE) --no-print-directory e2e INSTALL=composer MAUTIC_IMAGE=mautic/mautic:5.2.12-apache
+	$(MAKE) --no-print-directory e2e INSTALL=composer MAUTIC_IMAGE=mautic/mautic:7.2.4-apache
 
 test-all:
-	$(MAKE) --no-print-directory test MAUTIC=4.0.2 PHP=7.4
-	$(MAKE) --no-print-directory test MAUTIC=4.4.13 PHP=7.4
-	$(MAKE) --no-print-directory test MAUTIC=4.4.13 PHP=8.0
+	$(MAKE) --no-print-directory test MAUTIC=5.2.0 PHP=8.1
+	$(MAKE) --no-print-directory test MAUTIC=5.2.12 PHP=8.3
+	$(MAKE) --no-print-directory test MAUTIC=6.0.10 PHP=8.1
+	$(MAKE) --no-print-directory test MAUTIC=6.0.10 PHP=8.3
+	$(MAKE) --no-print-directory test MAUTIC=7.0.2 PHP=8.2
+	$(MAKE) --no-print-directory test MAUTIC=7.3.0 PHP=8.5
 
 phpstan-all:
-	$(MAKE) --no-print-directory phpstan MAUTIC=4.0.2 PHP=7.4
-	$(MAKE) --no-print-directory phpstan MAUTIC=4.4.13 PHP=8.0
+	$(MAKE) --no-print-directory phpstan MAUTIC=5.2.0 PHP=8.1
+	$(MAKE) --no-print-directory phpstan MAUTIC=6.0.10 PHP=8.3
+	$(MAKE) --no-print-directory phpstan MAUTIC=7.3.0 PHP=8.5
 
 library-check: library
 	@test -z "$$(git status --porcelain CzechVocative)" \
 		|| { git status --short CzechVocative; echo "CzechVocative/ differs from the library, commit 'make library'"; exit 1; }
 
-ci: test-all phpstan-all library-check e2e e2e-4.0
+ci: test-all phpstan-all library-check e2e-all e2e-composer
 
 shell:
 	docker run --rm --interactive --tty --user $(shell id -u):$(shell id -g) --volume "$(CURDIR)":/app --workdir /app \

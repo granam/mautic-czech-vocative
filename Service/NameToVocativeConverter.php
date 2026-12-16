@@ -22,7 +22,7 @@ class NameToVocativeConverter
      * @param NameToVocativeOptions|null $options
      * @return string
      */
-    public function toVocative(string $name, NameToVocativeOptions $options = null): string
+    public function toVocative(string $name, ?NameToVocativeOptions $options = null): string
     {
         if ($options !== null) {
             if ($name === '') {

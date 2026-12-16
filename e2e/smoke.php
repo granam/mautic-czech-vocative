@@ -1,12 +1,13 @@
 <?php
 // Boots the real Mautic kernel, builds every plugin service and fires the dynamic content event through the real
 // dispatcher: unit tests with mocks see neither the wiring nor Mautic's own event classes.
-require '/var/www/html/autoload.php';
+require '/var/www/html/docroot/autoload.php';
 
 use Mautic\CoreBundle\Event\TokenReplacementEvent;
 use Mautic\DynamicContentBundle\DynamicContentEvents;
 use Mautic\LeadBundle\Entity\Lead;
 
+$_SERVER['MAUTIC_TABLE_PREFIX'] = ''; // the web entry point of Mautic fills it, the kernel reads it
 $kernel = new AppKernel('prod', false);
 $kernel->boot();
 $container = $kernel->getContainer();
@@ -42,7 +43,7 @@ foreach ($serviceIds as $serviceId) {
 
 try {
     $event = new TokenReplacementEvent('Ahoj [Karel|vocative]!', new Lead(), ['dynamic_content_id' => 0]);
-    $container->get('event_dispatcher')->dispatch(DynamicContentEvents::TOKEN_REPLACEMENT, $event);
+    $container->get('event_dispatcher')->dispatch($event, DynamicContentEvents::TOKEN_REPLACEMENT);
     if ($event->getContent() === 'Ahoj Karle!') {
         echo "ok   dynamic content event vocalized 'Ahoj [Karel|vocative]!' to 'Ahoj Karle!'\n";
     } else {
@@ -56,7 +57,7 @@ try {
 
 try {
     $event = new TokenReplacementEvent(null, new Lead(), ['dynamic_content_id' => 0]);
-    $container->get('event_dispatcher')->dispatch(DynamicContentEvents::TOKEN_REPLACEMENT, $event);
+    $container->get('event_dispatcher')->dispatch($event, DynamicContentEvents::TOKEN_REPLACEMENT);
     echo "ok   empty dynamic content passed through\n";
 } catch (\Throwable $throwable) {
     $failed = true;

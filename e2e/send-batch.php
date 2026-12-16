@@ -1,0 +1,44 @@
+<?php
+// Sends one segment email to several contacts through the batch transport of BatchMailBundle and checks that each of
+// them got their own name.
+
+require __DIR__ . '/functions.php';
+
+$expectedGreetings = ['Karel' => 'Karle', 'Jana' => 'Jano'];
+$segment = request('POST', "$mautic/api/segments/new", ['name' => 'Vocative batch', 'isPublished' => true])['list'];
+$recipients = [];
+foreach ($expectedGreetings as $name => $vocative) {
+    $recipients[$name] = strtolower($name) . '.batch.' . time() . '@example.com';
+    $contact = request('POST', "$mautic/api/contacts/new", ['firstname' => $name, 'email' => $recipients[$name]])['contact'];
+    request('POST', "$mautic/api/segments/{$segment['id']}/contact/{$contact['id']}/add");
+}
+$shortcode = '[{contactfield=firstname}|vocative]';
+$email = request('POST', "$mautic/api/emails/new", [
+    'name' => 'Vocative batch',
+    'subject' => "Ahoj $shortcode!",
+    'customHtml' => "<html><body><p>Milý $shortcode, běžné {contactfield=firstname}, pevné [Cassandra|vocative].</p></body></html>",
+    'plainText' => "Text pro $shortcode.",
+    'emailType' => 'list',
+    'lists' => [$segment['id']],
+    'isPublished' => true,
+])['email'];
+$result = request('POST', "$mautic/api/emails/{$email['id']}/send");
+check('segment email', 'sent to ' . ($result['sentCount'] ?? '?'), 'sent to 2');
+
+foreach ($expectedGreetings as $name => $vocative) {
+    $found = request('GET', "$mailpit/api/v1/search?query=" . urlencode("to:{$recipients[$name]}"), null, false)['messages'];
+    if (count($found) !== 1) {
+        $failed = true;
+        fwrite(STDERR, "FAIL batch, $name got " . count($found) . " emails instead of 1\n");
+        continue;
+    }
+    $message = request('GET', "$mailpit/api/v1/message/{$found[0]['ID']}", null, false);
+    $headers = request('GET', "$mailpit/api/v1/message/{$found[0]['ID']}/headers", null, false);
+    check("batch for $name, batch size", implode($headers['X-Batch-Size'] ?? ['not sent by the batch transport']), '2');
+    check("batch for $name, subject", $message['Subject'], "Ahoj $vocative!");
+    $html = html_entity_decode($message['HTML'], ENT_QUOTES, 'UTF-8');
+    check("batch for $name, body", $html, "Milý $vocative, běžné $name, pevné Cassandro.");
+    check("batch for $name, plain text", $message['Text'], "Text pro $vocative.");
+}
+
+exit($failed ? 1 : 0);
