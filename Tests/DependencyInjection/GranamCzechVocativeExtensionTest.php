@@ -36,7 +36,7 @@ class GranamCzechVocativeExtensionTest extends TestCase
         $dispatcher = $container->get('event_dispatcher');
         self::assertInstanceOf(EventDispatcher::class, $dispatcher);
         $listenerCounts = [
-            EmailEvents::EMAIL_ON_SEND => 2,
+            EmailEvents::EMAIL_ON_SEND => 3,
             EmailEvents::EMAIL_ON_DISPLAY => 1,
             DynamicContentEvents::TOKEN_REPLACEMENT => 1,
         ];

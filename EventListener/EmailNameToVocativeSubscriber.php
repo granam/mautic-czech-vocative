@@ -26,7 +26,9 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
     {
         return [
             EmailEvents::EMAIL_ON_SEND => [
-                ['insertSharedTokens', 999 /* before Mautic looks for contact fields in the email */],
+                ['insertSharedTokens', 999],
+                // again, Mautic adds the preheader text at 200 and then looks for contact fields in the email at 0
+                ['insertSharedTokens', 100],
                 ['onEmailGenerate', -999 /* lowest priority */],
             ],
             EmailEvents::EMAIL_ON_DISPLAY => ['onEmailGenerate', -999 /* lowest priority */],
@@ -49,8 +51,11 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
             }
         );
         if (\count($sharedTokens) > 0) {
-            $this->changeTexts($event, function (string $text) use ($sharedTokens): string {
-                return \str_ireplace(\array_keys($sharedTokens), $sharedTokens, $text);
+            $this->changeTexts($event, function (string $text, bool $isPlainText = false) use ($sharedTokens): string {
+                // a tag in the plain text would make Mautic look for links only in <a>, so it would not track the others
+                $values = $isPlainText ? \array_map('strip_tags', $sharedTokens) : $sharedTokens;
+
+                return \str_ireplace(\array_keys($sharedTokens), $values, $text);
             });
         }
     }
@@ -112,7 +117,7 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
         $event->setSubject($change((string)$event->getSubject()));
         $event->setContent($change((string)$event->getContent()));
         if ($plainText !== '') { // otherwise Mautic has just generated it from the content
-            $event->setPlainText($change($plainText));
+            $event->setPlainText($change($plainText, true /* is plain text */));
         }
     }
 
