@@ -59,33 +59,41 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
      */
     private function replaceShortcodesByTokens(EmailSendEvent $event): void
     {
-        $subject = (string)$event->getSubject();
-        $content = (string)$event->getContent();
-        $plainText = (string)$event->getPlainText();
         $tokens = $event->getTokens();
-        $newNames = [];
+        $texts = [(string)$event->getSubject(), (string)$event->getContent(), (string)$event->getPlainText()];
         $newTokens = [];
-        foreach ($this->getVocatives($subject . $content . $plainText, $tokens) as $shortcode => $vocative) {
-            $newNames[$shortcode] = '{vocative=' . \md5($shortcode) . '}';
-            $newTokens[$newNames[$shortcode]] = $vocative;
+        $shortcodeTokens = [];
+        foreach ($this->getVocatives(\implode($texts), $tokens) as $shortcode => $vocative) {
+            $shortcodeTokens[$shortcode] = '{vocative=' . \md5($shortcode) . '}';
+            $newTokens[$shortcodeTokens[$shortcode]] = $vocative;
         }
-        // {subject} holds the original subject, for example. Only tokens set for this very recipient may change: Mautic
-        // keeps the global ones for the next recipient, who would get the name of this one.
-        foreach ($event->getTokens(false) as $tokenName => $value) {
+        foreach ($texts as $index => $text) {
+            $texts[$index] = \strtr($text, $shortcodeTokens);
+        }
+
+        $recipientTokens = $event->getTokens(false);
+        foreach ($tokens as $tokenName => $value) { // {subject} holds the original subject, for example
             $vocatives = $this->getVocatives((string)$value, $tokens);
-            if (\count($vocatives) > 0) {
-                $newTokens[$tokenName] = \strtr($value, $vocatives);
+            if (\count($vocatives) === 0) {
+                continue;
             }
+            $newName = $tokenName;
+            if (!\array_key_exists($tokenName, $recipientTokens)) {
+                // Mautic keeps a global token for the next recipient, who would get the name of this one
+                $newName = '{vocative=' . \md5($tokenName) . '}';
+                $texts = \str_ireplace($tokenName, $newName, $texts);
+            }
+            $newTokens[$newName] = \strtr($value, $vocatives);
         }
-        $event->addTokens($newTokens);
-        if (\count($newNames) === 0) {
+        if (\count($newTokens) === 0) {
             return;
         }
-        $event->setSubject(\str_ireplace(\array_keys($newNames), $newNames, $subject));
-        $event->setContent(\str_ireplace(\array_keys($newNames), $newNames, $content));
-        if ($plainText !== '') { // otherwise Mautic has just generated it from the content
-            $event->setPlainText(\str_ireplace(\array_keys($newNames), $newNames, $plainText));
+        $event->setSubject($texts[0]);
+        $event->setContent($texts[1]);
+        if ($texts[2] !== '') { // otherwise Mautic has just generated it from the content
+            $event->setPlainText($texts[2]);
         }
+        $event->addTokens($newTokens);
     }
 
     /**

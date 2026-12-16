@@ -190,6 +190,27 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
     /**
      * @test
      */
+    public function Batch_recipient_gets_every_alias_in_its_own_letter_case()
+    {
+        $subscriber = new EmailNameToVocativeSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
+        $event = $this->createBatchEvent([
+            'subject' => '[{contactfield=firstname}|vocative(,,FRIEND!)]',
+            'content' => '[{contactfield=firstname}|vocative(,,friend!)]',
+            'tokens' => ['{contactfield=firstname}' => ''],
+        ]);
+
+        $subscriber->onEmailGenerate($event);
+
+        $tokens = $event->getTokens();
+        self::assertSame(
+            ['FRIEND!', 'friend!'],
+            \str_ireplace(\array_keys($tokens), $tokens, [$event->getSubject(), $event->getContent()])
+        );
+    }
+
+    /**
+     * @test
+     */
     public function Batch_recipient_gets_vocative_even_from_value_of_another_token()
     {
         $subscriber = new EmailNameToVocativeSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
@@ -216,10 +237,10 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
     /**
      * @test
      */
-    public function Batch_recipient_does_not_change_tokens_shared_with_the_next_one()
+    public function Batch_recipient_gets_vocative_from_shared_token_without_changing_it_for_the_next_one()
     {
         $subscriber = new EmailNameToVocativeSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
-        $arguments = ['content' => '{greeting}', 'plainText' => 'x', 'tokens' => ['{contactfield=firstname}' => 'Karel']];
+        $arguments = ['content' => '{greeting}', 'plainText' => '{GREETING}', 'tokens' => ['{contactfield=firstname}' => 'Karel']];
         $event = new class(null, $arguments) extends EmailSendEvent {
             public function inTokenizationMode(): bool
             {
@@ -236,7 +257,12 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
 
         $subscriber->onEmailGenerate($event);
 
-        self::assertSame(['{contactfield=firstname}' => 'Karel'], $event->getTokens(false));
+        $tokens = $event->getTokens();
+        self::assertSame(
+            ['Ahoj Karle', 'Ahoj Karle'],
+            \str_ireplace(\array_keys($tokens), $tokens, [$event->getContent(), $event->getPlainText()])
+        );
+        self::assertArrayNotHasKey('{greeting}', $event->getTokens(false));
     }
 
     public static function provideBatchReplacement(): array
