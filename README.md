@@ -56,17 +56,18 @@ If you installed Mautic by `mautic/recommended-project` or use its official Dock
 mentioned here is inside `docroot`.
 
 ## Upgrade from Mautic 4
-Plugin 4 stops Mautic 5 and newer with an error, plugin 5 does nothing in Mautic 4. So change the plugin together with Mautic:
+Plugin 4 stops Mautic 5 and newer with an error, plugin 5 does nothing in a Mautic older than 5.2. So change the plugin
+together with Mautic:
 1. Stop sending emails and the cron jobs of your Mautic. Without the plugin people would get the shortcode as it is.
 2. Remove the old plugin:
     - installed by Composer: `composer remove granam/mautic-czech-vocative-bundle`, or
     `composer remove granam/mautic-vocative-bundle` if you have plugin 3.0
     - installed from the zip: delete `plugins/GranamCzechVocativeBundle`, or `plugins/GranamVocativeBundle`
 3. Clear the cache right after that by `php bin/console cache:clear`.
-4. Upgrade Mautic.
+4. Upgrade Mautic, at least to 5.2.
 5. Follow the install steps, then turn the sending on again. Your emails need no change.
 
-If you already have plugin 4 in Mautic 5 or newer, do only steps 2 and 5.
+If you already have plugin 4 in Mautic 5 or newer, do the same. Skip step 4 if your Mautic is 5.2 or newer.
 
 ## Uninstall
 1. Remove the `[…|vocative]` shortcodes from your emails and Dynamic Web Content, otherwise people will see them as they are.

@@ -41,9 +41,11 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
             return;
         }
         $tokens = $event->getTokens();
-        // Mautic replaces tokens by names only in the content, not in the subject and the plain text
-        $content = \str_ireplace(\array_keys($tokens), $tokens, $event->getSubject() . $event->getPlainText())
-            . $event->getContent(true /* with tokens replaced (to get names) */);
+        // Mautic replaces tokens by names only in the content, not in the subject and the plain text. The plain text is
+        // last, because Mautic generates its headings in upper case and the first of two same shortcodes wins.
+        $content = \str_ireplace(\array_keys($tokens), $tokens, (string)$event->getSubject())
+            . $event->getContent(true /* with tokens replaced (to get names) */)
+            . \str_ireplace(\array_keys($tokens), $tokens, (string)$event->getPlainText());
         $tokenList = $this->nameToVocativeConverter->findAndReplace($content);
         if (\count($tokenList) > 0) {
             $event->addTokens($tokenList);
@@ -61,26 +63,28 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
         $content = (string)$event->getContent();
         $plainText = (string)$event->getPlainText();
         $tokens = $event->getTokens();
-        $tokenNames = [];
+        $newNames = [];
         $newTokens = [];
-        foreach ($tokens as $tokenName => $value) { // {subject} holds the original subject, for example
+        foreach ($this->getVocatives($subject . $content . $plainText, $tokens) as $shortcode => $vocative) {
+            $newNames[$shortcode] = '{vocative=' . \md5($shortcode) . '}';
+            $newTokens[$newNames[$shortcode]] = $vocative;
+        }
+        // {subject} holds the original subject, for example. Only tokens set for this very recipient may change: Mautic
+        // keeps the global ones for the next recipient, who would get the name of this one.
+        foreach ($event->getTokens(false) as $tokenName => $value) {
             $vocatives = $this->getVocatives((string)$value, $tokens);
             if (\count($vocatives) > 0) {
                 $newTokens[$tokenName] = \strtr($value, $vocatives);
             }
         }
-        foreach ($this->getVocatives($subject . $plainText . $content, $tokens) as $shortcode => $vocative) {
-            $tokenNames[$shortcode] = '{vocative=' . \md5($shortcode) . '}';
-            $newTokens[$tokenNames[$shortcode]] = $vocative;
-        }
         $event->addTokens($newTokens);
-        if (\count($tokenNames) === 0) {
+        if (\count($newNames) === 0) {
             return;
         }
-        $event->setSubject(\strtr($subject, $tokenNames));
-        $event->setContent(\strtr($content, $tokenNames));
+        $event->setSubject(\str_ireplace(\array_keys($newNames), $newNames, $subject));
+        $event->setContent(\str_ireplace(\array_keys($newNames), $newNames, $content));
         if ($plainText !== '') { // otherwise Mautic has just generated it from the content
-            $event->setPlainText(\strtr($plainText, $tokenNames));
+            $event->setPlainText(\str_ireplace(\array_keys($newNames), $newNames, $plainText));
         }
     }
 

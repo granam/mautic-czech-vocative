@@ -157,6 +157,22 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
     /**
      * @test
      */
+    public function Alias_keeps_its_letter_case_even_if_generated_plain_text_has_it_in_upper_case()
+    {
+        $subscriber = new EmailNameToVocativeSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
+        $event = new EmailSendEvent(null, ['tokens' => ['{contactfield=firstname}' => '']]);
+        $event->setContent('<h1>Ahoj [{contactfield=firstname}|vocative(,,friend!)]</h1>');
+        self::assertStringContainsString('FRIEND!', $event->getPlainText());
+
+        $subscriber->onEmailGenerate($event);
+
+        $tokens = $event->getTokens();
+        self::assertSame('<h1>Ahoj friend!</h1>', \str_ireplace(\array_keys($tokens), $tokens, $event->getContent()));
+    }
+
+    /**
+     * @test
+     */
     public function Batch_recipient_gets_vocative_even_in_generated_plain_text()
     {
         $subscriber = new EmailNameToVocativeSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
@@ -179,7 +195,7 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
         $subscriber = new EmailNameToVocativeSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
         $event = $this->createBatchEvent([
             'content' => '<title>{subject}</title>',
-            'plainText' => 'no name here',
+            'plainText' => 'HEADING {SUBJECT}', // as Mautic generates it
             'tokens' => [
                 '{subject}' => 'Ahoj [{contactfield=firstname}|vocative]!',
                 '{contactfield=firstname}' => 'Karel',
@@ -189,8 +205,38 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
 
         $subscriber->onEmailGenerate($event);
 
-        self::assertSame('Ahoj Karle!', $event->getTokens()['{subject}']);
-        self::assertSame('https://example.com/[x]', $event->getTokens()['{unsubscribe_url}']);
+        $tokens = $event->getTokens();
+        self::assertSame(
+            ['<title>Ahoj Karle!</title>', 'HEADING Ahoj Karle!'],
+            \str_ireplace(\array_keys($tokens), $tokens, [$event->getContent(), $event->getPlainText()])
+        );
+        self::assertSame('https://example.com/[x]', $tokens['{unsubscribe_url}']);
+    }
+
+    /**
+     * @test
+     */
+    public function Batch_recipient_does_not_change_tokens_shared_with_the_next_one()
+    {
+        $subscriber = new EmailNameToVocativeSubscriber(new NameToVocativeConverter(NameFactory::createCzechName()));
+        $arguments = ['content' => '{greeting}', 'plainText' => 'x', 'tokens' => ['{contactfield=firstname}' => 'Karel']];
+        $event = new class(null, $arguments) extends EmailSendEvent {
+            public function inTokenizationMode(): bool
+            {
+                return true;
+            }
+
+            public function getTokens($includeGlobal = true): array
+            {
+                $globalTokens = $includeGlobal ? ['{greeting}' => 'Ahoj [{contactfield=firstname}|vocative]'] : [];
+
+                return \array_merge($globalTokens, parent::getTokens($includeGlobal));
+            }
+        };
+
+        $subscriber->onEmailGenerate($event);
+
+        self::assertSame(['{contactfield=firstname}' => 'Karel'], $event->getTokens(false));
     }
 
     public static function provideBatchReplacement(): array
