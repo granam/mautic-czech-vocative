@@ -78,6 +78,19 @@ the zip.
 4. Click *Install/Upgrade Plugins* in *Plugins*, Mautic then stops listing the plugin.
 
 ## Troubleshooting
+### Composer or the Marketplace ends with an error
+`php bin/console mautic:marketplace:install` may end with `Error while installing this plugin.`, and `composer require` or
+`composer remove` with `Script npm ci … returned with error code …`. This happens with any plugin, for example in the
+official Docker images. The plugin is already installed or removed, only the `npm` step which Mautic runs after it failed.
+
+- After an install run `composer require granam/mautic-czech-vocative-bundle:^5.0 --no-scripts`, which skips that step. After
+the Marketplace it also replaces the version `*` in `composer.json`, which would let in any future version of the plugin.
+If this command fails too, the problem is a different one.
+- After a removal check that the directory of the plugin is gone from `plugins`.
+
+Then go on with the next step, which is clearing the cache.
+
+### Other errors
 If any error happens, first of all, have you **deleted the cache**?
 
 Otherwise check the logs for what happened:
