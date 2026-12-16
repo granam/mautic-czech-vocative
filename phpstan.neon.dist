@@ -1,15 +1,17 @@
-includes:
-    - var/tools/vendor/phpstan/phpstan-mockery/extension.neon
 parameters:
-    level: 5
+    level: 8
     treatPhpDocTypesAsCertain: false
     phpVersion:
-        min: 80100
+        min: 80200
         max: 80500
     paths:
         - Config
+        - Core
         - DependencyInjection
-        - EventListener
-        - Service
-        - Tests
         - GranamCzechVocativeBundle.php
+        - CzechLanguage.php
+    ignoreErrors:
+        - # generic only in newer Symfony
+            identifier: missingType.generics
+            path: Core/Language/LanguageResolver.php
+            reportUnmatched: false

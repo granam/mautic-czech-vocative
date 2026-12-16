@@ -6,12 +6,13 @@ Converts a first name in an email or in Dynamic Web Content to its Czech vocativ
 
 | Plugin                                                               | Mautic        | PHP     | Install       |
 |----------------------------------------------------------------------|---------------|---------|---------------|
-| 5.0.x                                                                | 5.2, 6.0, 7.x | 8.1–8.5 | Composer, zip |
+| 5.1.x                                                                | 5.2, 6.0, 7.x | 8.2–8.5 | Composer, zip |
+| [5.0.x](https://github.com/granam/mautic-czech-vocative/tree/5.0.1)  | 5.2, 6.0      | 8.1     | Composer, zip |
 | [4.1.x](https://github.com/granam/mautic-czech-vocative/tree/4.x)    | 4.0–4.4       | 7.4–8.0 | Composer, zip |
 | [3.1.x](https://github.com/granam/mautic-czech-vocative/tree/3.x)    | 3.0–3.3       | 7.2–7.4 | zip           |
 | [2.1.x](https://github.com/granam/mautic-czech-vocative/tree/2.x)    | 2.7–2.16      | 7.0–7.3 | zip           |
 
-Only the first line gets new versions.
+Only the first line gets new versions. The major version is the oldest Mautic it supports, the same in every vocative plugin.
 
 # Usage
 Insert this shortcode around *some name* into an email template in your Mautic:
@@ -22,7 +23,7 @@ hint: use `CTRL+SHIFT+V` to insert copied text without formatting, also check th
 for unwanted formatting
 - also foreign and non-human names are converted to Czech form `[Cassandra|vocative]` = `Cassandro`, `[android|vocative]` = `Androide`
 - you can use it even in the subject of your email
-- it works also with mail services which take a whole batch of emails at once, such as Amazon SES, SparkPost or Mailjet
+- it works also if Mautic sends emails in batches, as it does with Amazon SES, SparkPost or Mailjet
 - do not use it in the address of a link if Mautic tracks clicks, the link would lead to an address without the name
 - **always test your email before sending it to real people**
 
@@ -37,6 +38,19 @@ You can also set aliases to be used (and vocalized) instead of the name.
     - `[monika|vocative(,For gentlemen only!)]` = `For gentlemen only!` (a text ending with a non-letter is left untouched)
     - `[  |vocative(Karel,Monika)]` = an empty string
     - `[  |vocative(Karel,Monika,Batman)]` = `Batmane`
+- an alias can not contain a comma, parentheses or square brackets
+
+### More languages
+Every vocative plugin based on the same [core](https://github.com/granam/mautic-vocative-core) understands
+`vocative`, and also a shortcode with its own language. So you can use this one for example together with
+[Polish vocative](https://github.com/granam/mautic-polish-vocative):
+- `[Karel|vocative_cs]` or `[Karel|vocative(lang=cs)]` is always Czech
+- `[{contactfield=firstname}|vocative(lang={contactfield=preferred_locale})]` uses the language of the contact. Put aliases
+before or after it, `vocative(pane,paní,lang=cs)`
+- `[Karel|vocative]` uses the main language. Choose it in *Configuration* → *Vocative*, which you see only if you have more
+vocative plugins. If you choose nothing, it is the default language of your Mautic, or Czech if you have no plugin for
+the default language
+- if you have no plugin for the language, the name is left as it is
 
 ### Dynamic Web Content support
 Thanks to [Zdeno Kuzmany](https://github.com/kuzmany/) the shortcode works in Dynamic Web Content too.
@@ -55,6 +69,14 @@ The plugin contains the [Czech vocative library](https://github.com/granam/czech
 
 If you installed Mautic by `mautic/recommended-project` or use its official Docker image, the directory `plugins`
 mentioned here is inside `docroot`.
+
+## Upgrade from 5.0
+Your emails need no change. On PHP 8.1 stay with 5.0.
+1. Stop sending emails and the cron jobs of your Mautic, they would fail until the cache is cleared.
+2. Change the plugin:
+    - installed by Composer: run `composer update granam/mautic-czech-vocative-bundle`
+    - installed from the zip: delete `plugins/GranamCzechVocativeBundle` and unzip the new version
+3. Clear the cache right after that by `php bin/console cache:clear`, then turn the sending on again.
 
 ## Upgrade from Mautic 4
 Plugin 4 stops Mautic 5 and newer with an error, plugin 5 does nothing in a Mautic older than 5.2. So change the plugin
@@ -99,9 +121,10 @@ Otherwise check the logs for what happened:
 
 # Development
 You need only Docker, git, unzip and `make`.
-- `make ci` runs everything: unit tests and PHPStan on the lowest and highest supported versions, and a real email
+- `make ci` runs everything: unit tests and PHPStan on the lowest and highest supported versions, and real emails
 and Dynamic Web Content from a real Mautic 5.2, 6 and 7 with the plugin installed from the zip and by Composer
 - `make help` lists the single steps
+- `Core`, `Library` and `Translations` are copies made by `make library`, change their sources instead
 
 # Credits
 The plugin has been created thanks to sponsor [svetandroida.cz](https://www.svetandroida.cz/)

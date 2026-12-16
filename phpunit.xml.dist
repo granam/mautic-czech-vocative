@@ -9,12 +9,4 @@
             <directory>./Tests</directory>
         </testsuite>
     </testsuites>
-    <coverage>
-        <include>
-            <directory>./Config</directory>
-            <directory>./EventListener</directory>
-            <directory>./Service</directory>
-            <file>./GranamCzechVocativeBundle.php</file>
-        </include>
-    </coverage>
 </phpunit>

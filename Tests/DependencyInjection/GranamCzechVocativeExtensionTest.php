@@ -2,6 +2,7 @@
 namespace MauticPlugin\GranamCzechVocativeBundle\Tests\DependencyInjection;
 
 use Mautic\CoreBundle\Event\TokenReplacementEvent;
+use Mautic\CoreBundle\Helper\CoreParametersHelper;
 use Mautic\DynamicContentBundle\DynamicContentEvents;
 use Mautic\EmailBundle\EmailEvents;
 use Mautic\EmailBundle\Event\EmailSendEvent;
@@ -15,42 +16,41 @@ class GranamCzechVocativeExtensionTest extends TestCase
 {
     /**
      * @test
+     * @dataProvider provideShortcode
      */
-    public function Bundle_registers_its_services_and_listens_to_mautic_events()
+    public function Bundle_converts_names_in_mautic_events(string $shortcode, string $expected): void
     {
-        $container = $this->createContainer();
-        $serviceIds = \array_values(\array_filter($container->getServiceIds(), static function (string $serviceId): bool {
-            return \strpos($serviceId, 'plugin.vocative.') === 0;
-        }));
-        \sort($serviceIds);
-        self::assertSame(
-            [
-                'plugin.vocative.czech_name',
-                'plugin.vocative.dynamic.content.subscriber',
-                'plugin.vocative.emailNameToVocative.subscriber',
-                'plugin.vocative.name_converter',
-            ],
-            $serviceIds
-        );
-
-        $dispatcher = $container->get('event_dispatcher');
+        $dispatcher = $this->createContainer()->get('event_dispatcher');
         self::assertInstanceOf(EventDispatcher::class, $dispatcher);
-        $listenerCounts = [
-            EmailEvents::EMAIL_ON_SEND => 3,
-            EmailEvents::EMAIL_ON_DISPLAY => 1,
-            DynamicContentEvents::TOKEN_REPLACEMENT => 1,
-        ];
-        foreach ($listenerCounts as $eventName => $listenerCount) {
-            self::assertCount($listenerCount, $dispatcher->getListeners($eventName), $eventName);
-        }
 
-        $dynamicContent = new TokenReplacementEvent('Ahoj [Karel|vocative]!');
+        $dynamicContent = new TokenReplacementEvent("Ahoj $shortcode!");
         $dispatcher->dispatch($dynamicContent, DynamicContentEvents::TOKEN_REPLACEMENT);
-        self::assertSame('Ahoj Karle!', $dynamicContent->getContent());
+        self::assertSame("Ahoj $expected!", $dynamicContent->getContent());
 
-        $email = new EmailSendEvent(null, ['content' => 'Ahoj [Karel|vocative]!']);
+        $email = new EmailSendEvent(null, ['content' => "Ahoj $shortcode!"]);
         $dispatcher->dispatch($email, EmailEvents::EMAIL_ON_SEND);
-        self::assertSame('Ahoj Karle!', $email->getContent(true));
+        self::assertSame("Ahoj $expected!", $email->getContent(true));
+    }
+
+    /** @return array<array{string, string}> */
+    public static function provideShortcode(): array
+    {
+        return [
+            ['[Karel|vocative]', 'Karle'],
+            ['[Karel|vocative_cs]', 'Karle'],
+            ['[Karel|vocative(lang=cs_CZ)]', 'Karle'],
+            ['[Karel|vocative_pl]', 'Karel'],
+            ['[android|vocative]', 'Androide'],
+            ['[Ond&rcaron;ej|vocative]', 'Ondřeji'],
+            ['[Roman|vocative(sirius,andromeda,fill your name please!)]', 'Sirie'],
+            ['[Gloria|vocative(sirius,andromeda,fill your name please!)]', 'Andromedo'],
+            ['[|vocative(sirius,andromeda,fill your name please!)]', 'fill your name please!'],
+            ['[richard|vocative(,For gentlemen only!)]', 'Richarde'],
+            ['[monika|vocative(,For gentlemen only!)]', 'For gentlemen only!'],
+            ['[  |vocative(Karel,Monika)]', ''],
+            ['[  |vocative(Karel,Monika,Batman)]', 'Batmane'],
+            ['[Ljubov|vocative(pane,paní)]', 'Paní'],
+        ];
     }
 
     private function createContainer(): ContainerBuilder
@@ -59,10 +59,12 @@ class GranamCzechVocativeExtensionTest extends TestCase
         self::assertNotNull($extension, 'Mautic would not find the services');
         $container = new ContainerBuilder();
         $container->register('event_dispatcher', EventDispatcher::class)->setPublic(true);
+        $container->register('mautic.helper.core_parameters', CoreParametersHelper::class)->setSynthetic(true);
         $container->addCompilerPass(new RegisterListenersPass());
         $container->registerExtension($extension);
         $container->loadFromExtension($extension->getAlias());
         $container->compile();
+        $container->set('mautic.helper.core_parameters', $this->createMock(CoreParametersHelper::class));
 
         return $container;
     }
