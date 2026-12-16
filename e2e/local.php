@@ -13,7 +13,8 @@ $parameters = [
     'site_url'              => 'http://mautic',
     'mailer_from_name'      => 'Vocative E2E',
     'mailer_from_email'     => 'e2e@example.com',
-    'mailer_transport'      => 'smtp',
+    // run.sh creates the file before the test of a batch
+    'mailer_transport'      => file_exists('/tmp/e2e-batch') ? 'mautic.transport.batch' : 'smtp',
     'mailer_host'           => 'mailpit',
     'mailer_port'           => 1025,
     'mailer_spool_type'     => 'memory',

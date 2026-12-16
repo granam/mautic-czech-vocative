@@ -1,47 +1,9 @@
 <?php
 // Sends real emails through the installed Mautic to a contact and checks in Mailpit that the plugin vocalized them,
 // then reads a dynamic web content the way a visited page does.
-// Runs inside the Mautic container: Mautic answers on localhost, Mailpit on its service name.
 
-function request(string $method, string $url, array $data = null, bool $withAuth = true)
-{
-    $curl = curl_init($url);
-    curl_setopt_array($curl, [
-        CURLOPT_CUSTOMREQUEST => $method,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-    ]);
-    if ($withAuth) {
-        curl_setopt($curl, CURLOPT_USERPWD, 'admin:mautic');
-    }
-    if ($data !== null) {
-        curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($data));
-    }
-    $body = curl_exec($curl);
-    $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
-    if ($body === false || $status >= 400) {
-        fwrite(STDERR, "FAIL $method $url: HTTP $status " . curl_error($curl) . ' ' . substr((string)$body, 0, 500) . "\n");
-        exit(1);
-    }
+require __DIR__ . '/functions.php';
 
-    return json_decode($body, true);
-}
-
-$failed = false;
-function check(string $description, string $haystack, string $needle)
-{
-    global $failed;
-    if (strpos($haystack, $needle) === false) {
-        $failed = true;
-        fwrite(STDERR, "FAIL $description: '$needle' not found in: " . substr($haystack, 0, 300) . "\n");
-
-        return;
-    }
-    echo "ok   $description contains '$needle'\n";
-}
-
-$mautic = 'http://localhost';
-$mailpit = 'http://mailpit:8025';
 $recipient = 'karel.' . time() . '@example.com';
 
 $contact = request('POST', "$mautic/api/contacts/new", ['firstname' => 'Karel', 'email' => $recipient])['contact'];

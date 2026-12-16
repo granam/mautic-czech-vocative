@@ -27,4 +27,5 @@ services:
     volumes:
       - ./php.ini:/usr/local/etc/php/conf.d/zz-e2e.ini:ro
       - ${PLUGIN_SOURCE:?path of the plugin directory to install}:/var/www/html/plugins/${PLUGIN_DIR:?bundle directory name}:ro
+      - ./BatchMailBundle:/var/www/html/plugins/BatchMailBundle:ro
       - ./:/e2e:ro
