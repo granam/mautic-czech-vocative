@@ -249,7 +249,7 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
 
             public function getTokens($includeGlobal = true): array
             {
-                $globalTokens = $includeGlobal ? ['{greeting}' => 'Ahoj [{contactfield=firstname}|vocative]'] : [];
+                $globalTokens = $includeGlobal ? ['{greeting}' => 'Ahoj [{contactfield=firstname}|vocative] {contactfield=firstname}'] : [];
 
                 return \array_merge($globalTokens, parent::getTokens($includeGlobal));
             }
@@ -259,7 +259,7 @@ class EmailNameToVocativeSubscriberTest extends GranamTestWithMockery
 
         $tokens = $event->getTokens();
         self::assertSame(
-            ['Ahoj Karle', 'Ahoj Karle'],
+            ['Ahoj Karle Karel', 'Ahoj Karle Karel'],
             \str_ireplace(\array_keys($tokens), $tokens, [$event->getContent(), $event->getPlainText()])
         );
         self::assertArrayNotHasKey('{greeting}', $event->getTokens(false));

@@ -82,6 +82,8 @@ class EmailNameToVocativeSubscriber implements EventSubscriberInterface
                 // Mautic keeps a global token for the next recipient, who would get the name of this one
                 $newName = '{vocative=' . \md5($tokenName) . '}';
                 $texts = \str_ireplace($tokenName, $newName, $texts);
+                // the new token is the last one, nobody would replace other tokens in its value
+                $vocatives += $tokens;
             }
             $newTokens[$newName] = \strtr($value, $vocatives);
         }
