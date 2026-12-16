@@ -2,6 +2,8 @@
 namespace MauticPlugin\GranamCzechVocativeBundle\Tests;
 
 use MauticPlugin\GranamCzechVocativeBundle\CzechVocative\CzechName;
+use MauticPlugin\GranamCzechVocativeBundle\Service\NameFactory;
+use MauticPlugin\GranamCzechVocativeBundle\Service\NameToVocativeConverter;
 use PHPUnit\Framework\TestCase;
 
 class GranamCzechVocativeBundleTest extends TestCase
@@ -16,6 +18,20 @@ class GranamCzechVocativeBundleTest extends TestCase
         self::assertSame('Jano', $czechName->vocative('Jana'));
         self::assertTrue($czechName->isMale('Karel'));
         self::assertFalse($czechName->isMale('Jana'));
+    }
+
+    /**
+     * @test
+     * @testWith ["[Ljubov|vocative]", "Ljubov"]
+     *           ["[Světlana|vocative]", "Světlano"]
+     *           ["[Оксана|vocative]", "Оксана"]
+     *           ["[Zelenskyj|vocative]", "Zelenskyj"]
+     *           ["[Ljubov|vocative(pane,paní)]", "Paní"]
+     */
+    public function Ukrainian_names_are_converted(string $shortcode, string $expected)
+    {
+        $converter = new NameToVocativeConverter(NameFactory::createCzechName());
+        self::assertSame([$shortcode => $expected], $converter->findAndReplace($shortcode));
     }
 
     /**

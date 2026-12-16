@@ -27,7 +27,7 @@
     "granam/mautic-vocative-bundle": "*"
   },
   "require-dev": {
-    "granam/czech-vocative": "2.2.1",
+    "granam/czech-vocative": "2.3.0",
     "mockery/mockery": "^1.6",
     "phpunit/phpunit": "^9.6"
   },
