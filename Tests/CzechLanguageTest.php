@@ -11,14 +11,14 @@ class CzechLanguageTest extends TestCase
      * @test
      * @dataProvider provideName
      */
-    public function Name_is_converted(string $name, string $vocative, Gender $gender): void
+    public function Name_is_converted(string $name, string $vocative, ?Gender $gender): void
     {
         $language = new CzechLanguage();
         self::assertSame($vocative, $language->toVocative($name));
         self::assertSame($gender, $language->getGender($name));
     }
 
-    /** @return array<array{string, string, Gender}> */
+    /** @return array<array{string, string, Gender|null}> */
     public static function provideName(): array
     {
         return [
@@ -29,7 +29,11 @@ class CzechLanguageTest extends TestCase
             ['Ljubov', 'Ljubov', Gender::Female],
             ['Světlana', 'Světlano', Gender::Female],
             ['Zelenskyj', 'Zelenskyj', Gender::Male],
-            ['Оксана', 'Оксана', Gender::Male], // the library does not know the gender of names in another script
+            ['Оксана', 'Оксана', null],
+            ['Сергей', 'Сергей', null],
+            ['Karel Сергей', 'Karel Сергей', null],
+            ['Haʻaheo', 'Haʻaheo', Gender::Male],
+            ['𝐀𝐧𝐧𝐚', '𝐀𝐧𝐧𝐚', null],
         ];
     }
 }

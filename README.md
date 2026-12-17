@@ -38,6 +38,7 @@ You can also set aliases to be used (and vocalized) instead of the name.
     - `[monika|vocative(,For gentlemen only!)]` = `For gentlemen only!` (a text ending with a non-letter is left untouched)
     - `[  |vocative(Karel,Monika)]` = an empty string
     - `[  |vocative(Karel,Monika,Batman)]` = `Batmane`
+- a name in another script, such as *Оксана*, gets no gender-dependent alias, it is left as it is
 - an alias can not contain a comma, parentheses or square brackets
 
 ### More languages
