@@ -49,8 +49,8 @@ Every vocative plugin based on the same [core](https://github.com/granam/mautic-
 - `[{contactfield=firstname}|vocative(lang={contactfield=preferred_locale})]` uses the language of the contact. Put aliases
 before or after it, `vocative(pane,paní,lang=cs)`
 - `[Karel|vocative]` uses the main language. Choose it in *Configuration* → *Vocative*, which you see only if you have more
-vocative plugins. If you choose nothing, it is the default language of your Mautic, or Czech if you have no plugin for
-the default language
+than one vocative plugin. If you choose nothing, it is the default language of your Mautic. Without a plugin for it,
+it is Czech, or else the first language by its code
 - if you have no plugin for the language, the name is left as it is
 
 ### Dynamic Web Content support
