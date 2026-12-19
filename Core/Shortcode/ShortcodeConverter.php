@@ -7,9 +7,6 @@ use MauticPlugin\GranamCzechVocativeBundle\Core\Language\LanguageResolver;
 
 class ShortcodeConverter
 {
-    /** Older HTML does not know &lstrok; and other letters out of Western Europe. */
-    private const ANY_ENTITY = \ENT_QUOTES | \ENT_HTML5;
-
     public function __construct(
         private readonly Language $language,
         private readonly LanguageResolver $languageResolver,
@@ -28,7 +25,7 @@ class ShortcodeConverter
         foreach ($this->shortcodeParser->findShortcodes($text) as $shortcode) {
             if ($this->languageResolver->isOwn($shortcode->language)) {
                 $vocatives[$shortcode->text] = $this->languageResolver->isInstalled($shortcode->language)
-                    ? $this->convert($shortcode, $shortcode->name)
+                    ? $this->convert($shortcode)
                     : ($shortcode->name !== '' ? $shortcode->name : (string)$shortcode->emptyNameAlias);
             }
         }
@@ -54,36 +51,34 @@ class ShortcodeConverter
         return \array_values(\array_unique($shortcodes));
     }
 
-    private function convert(Shortcode $shortcode, string $name): string
+    private function convert(Shortcode $shortcode): string
     {
-        if (\preg_match('~\{[^{}]+}~', $name) === 1) { // a token without a value, in a preview for example
-            return $name;
+        $name = new Name($shortcode->name);
+        $text = $name->getText();
+        if (\preg_match('~\{[^{}]+}~', $text) === 1) { // a token without a value, in a preview for example
+            return $shortcode->name;
         }
-        $decodedName = \html_entity_decode($name, self::ANY_ENTITY);
-        $alias = $name === ''
+        $alias = $text === ''
             ? $shortcode->emptyNameAlias
-            : match ($this->language->getGender($decodedName)) {
+            : match ($this->language->getGender($text)) {
                 Gender::Male => $shortcode->maleAlias,
                 Gender::Female => $shortcode->femaleAlias,
                 null => null,
             };
-        if ($alias !== null) {
-            return $this->convertAlias($alias);
-        }
-        if ($name === '') {
-            return '';
-        }
-        $vocative = $this->language->toVocative($decodedName);
-        if ($vocative === '') {
-            return $this->convert($shortcode, '');
+        if ($alias === null && $text !== '') {
+            $vocative = $this->language->toVocative($text);
+            if ($vocative !== '') {
+                return $name->withText($vocative);
+            }
+            $alias = $shortcode->emptyNameAlias;
         }
 
-        return $decodedName === $name ? $vocative : \htmlentities($vocative);
+        return $name->replacedBy($alias !== null ? $this->convertAlias($alias) : '');
     }
 
     private function convertAlias(string $alias): string
     {
-        $decodedAlias = \html_entity_decode($alias, self::ANY_ENTITY);
+        $decodedAlias = \html_entity_decode($alias, Name::ANY_ENTITY);
         if (\preg_match('~[^\p{L}\p{M}]$~u', $decodedAlias) === 1) { // a sentence, not a name
             return $alias;
         }

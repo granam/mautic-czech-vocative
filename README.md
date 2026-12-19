@@ -22,6 +22,8 @@ Insert this shortcode around *some name* into an email template in your Mautic:
 hint: use `CTRL+SHIFT+V` to insert copied text without formatting, also check the source code of your email template
 for unwanted formatting
 - also foreign and non-human names are converted to Czech form `[Cassandra|vocative]` = `Cassandro`, `[android|vocative]` = `Androide`
+- a note in brackets is left out, `[Karel (VIP)|vocative]` = `Karle`, and so is one in square brackets
+- formatting stays, `[<b>Karel</b>|vocative]` = `<b>Karle</b>`, but an alias replaces the name with its formatting
 - you can use it even in the subject of your email
 - it works also if Mautic sends emails in batches, as it does with Amazon SES, SparkPost or Mailjet
 - do not use it in the address of a link if Mautic tracks clicks, the link would lead to an address without the name

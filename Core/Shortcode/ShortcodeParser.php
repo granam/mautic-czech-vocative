@@ -11,7 +11,10 @@ class ShortcodeParser
         (?:\[|%5B)                                      # opening bracket, native or URL encoded
             (?:
                 \s*+\[(?<bracketedName>[^\[\]]*+)\]\s*+    # the email preview has [First Name]
-                | (?<name>(?:[^\[\]|%]++|%(?!5[BD])|\|(?!\s*+vocative))*+)
+                | (?<name>(?:
+                    [^\[\]|%]++|%(?!5[BD])|\|(?!\s*+vocative)
+                    | \[(?:[^\[\]|]++|\|(?!\s*+vocative))*+\]    # a note in the name of a contact, Petr [VIP]
+                )*+)
             )
             \|\s*+vocative(?:_(?<language>[a-z]{2,3}(?:[_-][a-z]{2,4})?))?\s*+
             (?:\(+(?<options>(?:(?!%5D)[^)\]])*+)\)*+)?              # the closing parenthesis can be missing
