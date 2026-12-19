@@ -1,7 +1,7 @@
 <?php
 return [
     'name' => 'Czech vocative',
-    'description' => 'Modifier to convert a name or given gender-dependent alias to its vocative form, useful for email opening salutation.',
+    'description' => 'Puts names in emails into the Czech vocative: [Karel|vocative] → Karle. It can also greet men and women differently.',
     'author' => 'Jaroslav Týc',
-    'version' => '5.1.3',
+    'version' => '5.1.4',
 ];
